@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rg_bg_primary">#090A0E</color>
+    <color name="rg_bg_secondary">#15171D</color>
+    <color name="rg_card">#1C1F27</color>
+    <color name="rg_red">#FF263D</color>
+    <color name="rg_red_dark">#A90B19</color>
+    <color name="rg_white">#FFFFFF</color>
+    <color name="rg_text_secondary">#A8ADB8</color>
+    <color name="rg_success">#27D17C</color>
+    <color name="rg_warning">#FFB547</color>
+</resources>
