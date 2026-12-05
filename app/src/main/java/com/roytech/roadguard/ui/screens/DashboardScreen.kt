@@ -1,11 +1,9 @@
 package com.roytech.roadguard.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -167,11 +164,7 @@ private fun ShieldCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(RgBgSecondary, RgBgPrimary)
-                )
-            )
+            .background(Brush.verticalGradient(listOf(RgBgSecondary, RgBgPrimary)))
             .border(1.dp, RgBorder, RoundedCornerShape(24.dp))
             .padding(22.dp)
     ) {
@@ -257,46 +250,20 @@ private fun ShieldCard(
 
 @Composable
 private fun StatusStrip(protectionEnabled: Boolean) {
-    AnimatedVisibility(
-        visible = true,
-        enter = fadeIn(),
-        exit = fadeOut()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            StatusTile(
-                label = "BLOCKED",
-                value = "0",
-                accent = RgRed,
-                modifier = Modifier.weight(1f)
-            )
-            StatusTile(
-                label = "ALLOWED",
-                value = "0",
-                accent = RgSuccess,
-                modifier = Modifier.weight(1f)
-            )
-            StatusTile(
-                label = "UPTIME",
-                value = "—",
-                accent = if (protectionEnabled) RgSuccess else RgTextSecondary,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        StatusTile("BLOCKED", "0", RgRed, Modifier.weight(1f))
+        StatusTile("ALLOWED", "0", RgSuccess, Modifier.weight(1f))
+        StatusTile("UPTIME", "—", if (protectionEnabled) RgSuccess else RgTextSecondary, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun StatusTile(
-    label: String,
-    value: String,
-    accent: Color,
-    modifier: Modifier = Modifier
-) {
+private fun StatusTile(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -331,11 +298,9 @@ private fun ShortcutCard(shortcut: Shortcut, modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(18.dp))
             .background(RgCard)
             .border(1.dp, RgBorder, RoundedCornerShape(18.dp))
+            .clickable { shortcut.onClick() }
     ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Icon(
                 imageVector = shortcut.icon,
                 contentDescription = null,
@@ -345,7 +310,7 @@ private fun ShortcutCard(shortcut: Shortcut, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(10.dp))
             Text(shortcut.title, color = RgWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(2.dp))
-            Text(shortcut.subtitle, color = RgTextSecondary, fontSize = 11.sp, modifier = Modifier.alpha(0.9f))
+            Text(shortcut.subtitle, color = RgTextSecondary, fontSize = 11.sp)
         }
     }
 }
