@@ -1,16 +1,30 @@
 package com.roytech.roadguard.floating
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +33,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.roytech.roadguard.statistics.StatisticsManager
-import com.roytech.roadguard.ui.theme.*
+import com.roytech.roadguard.ui.theme.RgBgPrimary
+import com.roytech.roadguard.ui.theme.RgBorder
+import com.roytech.roadguard.ui.theme.RgCard
+import com.roytech.roadguard.ui.theme.RgRed
+import com.roytech.roadguard.ui.theme.RgSuccess
+import com.roytech.roadguard.ui.theme.RgTextSecondary
+import com.roytech.roadguard.ui.theme.RgWhite
 
 @Composable
 fun FloatingBubble(onClick: () -> Unit) {
@@ -106,7 +126,7 @@ fun ExpandedPanel(
             onClick = onOpenApp,
             modifier = Modifier.fillMaxWidth().height(40.dp),
             shape = RoundedCornerShape(12.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, RgBorder)
+            border = BorderStroke(1.dp, RgBorder)
         ) {
             Icon(Icons.Outlined.OpenInNew, null, tint = RgWhite, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
