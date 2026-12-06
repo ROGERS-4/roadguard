@@ -46,6 +46,9 @@ fun RoadGuardNavGraph(
         }
 
         // Real Screens
+        composable(Routes.GAMING) {
+            GamingScreen(onBack = { navController.popBackStack() })
+        }
         composable(Routes.ABOUT) {
             AboutScreen(onBack = { navController.popBackStack() })
         }
@@ -54,7 +57,6 @@ fun RoadGuardNavGraph(
         }
 
         // Placeholders for future phases
-        composable(Routes.GAMING) { PlaceholderScreen("GAMING PROTECTION", "Delivered in Phase 6", onBack = { navController.popBackStack() }) }
         composable(Routes.STATISTICS) { PlaceholderScreen("STATISTICS", "Delivered in Phase 7", onBack = { navController.popBackStack() }) }
         composable(Routes.BLOCKLISTS) { PlaceholderScreen("BLOCKLISTS", "Delivered in Phase 4", onBack = { navController.popBackStack() }) }
         composable(Routes.WHITELIST) { PlaceholderScreen("WHITELIST", "Delivered in Phase 4", onBack = { navController.popBackStack() }) }
