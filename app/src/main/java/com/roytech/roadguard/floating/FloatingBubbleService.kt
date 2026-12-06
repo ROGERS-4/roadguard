@@ -3,8 +3,6 @@ package com.roytech.roadguard.floating
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
@@ -13,6 +11,9 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -21,10 +22,6 @@ import com.roytech.roadguard.MainActivity
 import com.roytech.roadguard.R
 import com.roytech.roadguard.ui.theme.RoadGuardTheme
 import com.roytech.roadguard.vpn.AdFilterVpnService
-import androidx.compose.runtime.*
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.size
-import android.widget.FrameLayout
 
 class FloatingBubbleService : LifecycleService() {
 
@@ -74,7 +71,6 @@ class FloatingBubbleService : LifecycleService() {
             }
         }
 
-        // Add drag functionality
         bubbleView?.setOnTouchListener(object : View.OnTouchListener {
             override fun onTouch(v: View, event: MotionEvent): Boolean {
                 when (event.action) {
