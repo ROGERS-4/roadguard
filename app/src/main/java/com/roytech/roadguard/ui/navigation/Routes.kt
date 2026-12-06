@@ -1,7 +1,7 @@
 package com.roytech.roadguard.ui.navigation
 
-/** All navigation routes in ROADGUARD. */
 object Routes {
+    const val SPLASH       = "splash"
     const val DASHBOARD    = "dashboard"
     const val GAMING       = "gaming"
     const val STATISTICS   = "statistics"
