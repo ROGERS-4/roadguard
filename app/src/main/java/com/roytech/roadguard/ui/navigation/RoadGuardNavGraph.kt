@@ -5,8 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.roytech.roadguard.ui.screens.DashboardScreen
-import com.roytech.roadguard.ui.screens.PlaceholderScreen
+import com.roytech.roadguard.ui.screens.*
 
 @Composable
 fun RoadGuardNavGraph(
@@ -18,9 +17,19 @@ fun RoadGuardNavGraph(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Routes.DASHBOARD,
+        startDestination = Routes.SPLASH,
         modifier = modifier
     ) {
+        composable(Routes.SPLASH) {
+            SplashScreen(
+                onTimeout = {
+                    navController.navigate(Routes.DASHBOARD) {
+                        popUpTo(Routes.SPLASH) { inclusive = true }
+                    }
+                }
+            )
+        }
+
         composable(Routes.DASHBOARD) {
             DashboardScreen(
                 protectionEnabled = protectionEnabled,
@@ -36,29 +45,20 @@ fun RoadGuardNavGraph(
             )
         }
 
-        composable(Routes.GAMING) {
-            PlaceholderScreen(title = "GAMING PROTECTION", subtitle = "Delivered in Phase 6", onBack = { navController.popBackStack() })
-        }
-        composable(Routes.STATISTICS) {
-            PlaceholderScreen(title = "STATISTICS", subtitle = "Delivered in Phase 7", onBack = { navController.popBackStack() })
-        }
-        composable(Routes.BLOCKLISTS) {
-            PlaceholderScreen(title = "BLOCKLISTS", subtitle = "Delivered in Phase 4", onBack = { navController.popBackStack() })
-        }
-        composable(Routes.WHITELIST) {
-            PlaceholderScreen(title = "WHITELIST", subtitle = "Delivered in Phase 4", onBack = { navController.popBackStack() })
-        }
-        composable(Routes.DNS) {
-            PlaceholderScreen(title = "DNS SETTINGS", subtitle = "Delivered in Phase 3", onBack = { navController.popBackStack() })
-        }
-        composable(Routes.EXCLUSIONS) {
-            PlaceholderScreen(title = "APP EXCLUSIONS", subtitle = "Delivered in Phase 6", onBack = { navController.popBackStack() })
+        // Real Screens
+        composable(Routes.ABOUT) {
+            AboutScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.SETTINGS) {
-            PlaceholderScreen(title = "SETTINGS", subtitle = "Delivered in Phase 8", onBack = { navController.popBackStack() })
+            SettingsScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.ABOUT) {
-            PlaceholderScreen(title = "ABOUT ROADGUARD", subtitle = "Delivered in Phase 8", onBack = { navController.popBackStack() })
-        }
+
+        // Placeholders for future phases
+        composable(Routes.GAMING) { PlaceholderScreen("GAMING PROTECTION", "Delivered in Phase 6", onBack = { navController.popBackStack() }) }
+        composable(Routes.STATISTICS) { PlaceholderScreen("STATISTICS", "Delivered in Phase 7", onBack = { navController.popBackStack() }) }
+        composable(Routes.BLOCKLISTS) { PlaceholderScreen("BLOCKLISTS", "Delivered in Phase 4", onBack = { navController.popBackStack() }) }
+        composable(Routes.WHITELIST) { PlaceholderScreen("WHITELIST", "Delivered in Phase 4", onBack = { navController.popBackStack() }) }
+        composable(Routes.DNS) { PlaceholderScreen("DNS SETTINGS", "Delivered in Phase 3", onBack = { navController.popBackStack() }) }
+        composable(Routes.EXCLUSIONS) { PlaceholderScreen("APP EXCLUSIONS", "Delivered in Phase 6", onBack = { navController.popBackStack() }) }
     }
 }
