@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.roytech.roadguard.statistics.StatisticsManager
 import com.roytech.roadguard.ui.components.BrandFooter
 import com.roytech.roadguard.ui.components.RoadGuardLogo
 import com.roytech.roadguard.ui.theme.RgBgPrimary
@@ -74,7 +75,6 @@ fun DashboardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(RgBgPrimary),
-        // FIXED: Added top padding so the header doesn't clash with the status bar
         contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
     ) {
         item { Header() }
@@ -257,9 +257,10 @@ private fun StatusStrip(protectionEnabled: Boolean) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        StatusTile("BLOCKED", "0", RgRed, Modifier.weight(1f))
-        StatusTile("ALLOWED", "0", RgSuccess, Modifier.weight(1f))
-        StatusTile("UPTIME", "—", if (protectionEnabled) RgSuccess else RgTextSecondary, Modifier.weight(1f))
+        // Hooked up to real statistics!
+        StatusTile("BLOCKED", StatisticsManager.blockedCount.toString(), RgRed, Modifier.weight(1f))
+        StatusTile("ALLOWED", StatisticsManager.allowedCount.toString(), RgSuccess, Modifier.weight(1f))
+        StatusTile("RATE", "${StatisticsManager.protectionPercentage}%", if (protectionEnabled) RgSuccess else RgTextSecondary, Modifier.weight(1f))
     }
 }
 
