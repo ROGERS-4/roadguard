@@ -13,21 +13,26 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.roytech.roadguard.MainActivity
 import com.roytech.roadguard.R
+import com.roytech.roadguard.filter.DomainBlocklist
+import com.roytech.roadguard.statistics.StatisticsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.InetAddress
-import java.nio.ByteBuffer
 
 class AdFilterVpnService : VpnService() {
 
     private var vpnInterface: ParcelFileDescriptor? = null
     private var vpnJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
-    private val forwarder = DnsForwarder()
+    
+    // Direct to Cloudflare DNS
+    private val upstreamDns = "1.1.1.1"
 
     companion object {
         private const val TAG = "AdFilterVpn"
@@ -35,6 +40,9 @@ class AdFilterVpnService : VpnService() {
         const val ACTION_STOP = "com.roytech.roadguard.STOP"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "vpn_channel"
+        
+        // Default blocklist URL (StevenBlack's unified hosts)
+        private const val DEFAULT_BLOCKLIST_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -51,21 +59,21 @@ class AdFilterVpnService : VpnService() {
     }
 
     private fun startVpn() {
-        // 1. Build the VPN Interface
+        // Load the blocklist in the background if it's empty
+        if (DomainBlocklist.blockedCount == 0) {
+            scope.launch {
+                DomainBlocklist.loadBlocklist(DEFAULT_BLOCKLIST_URL)
+                Log.d(TAG, "Blocklist loaded: ${DomainBlocklist.blockedCount} domains")
+            }
+        }
+
         val builder = Builder()
             .setSession("ROADGUARD")
             .setMtu(1500)
-            .addAddress("10.111.222.1", 32) // Local VPN IP
-            .addDnsServer("10.111.222.2")   // Route DNS here
-            // We deliberately do NOT add a default route (0.0.0.0/0).
-            // We ONLY route the DNS server IP to capture DNS traffic without killing the whole internet.
+            .addAddress("10.111.222.1", 32)
+            .addDnsServer("10.111.222.2")
+            .addRoute("10.111.222.2", 32)
 
-        // Need to route the DNS server IP to the tunnel
-        builder.addRoute("10.111.222.2", 32)
-
-        // If we want to catch all traffic on port 53, we'd add routes for it.
-        // But to keep it simple and safe, we just hijack the DNS server.
-        
         try {
             vpnInterface = builder.establish()
         } catch (e: Exception) {
@@ -75,14 +83,12 @@ class AdFilterVpnService : VpnService() {
         }
 
         if (vpnInterface == null) {
-            Log.e(TAG, "VPN Interface is null")
             stopSelf()
             return
         }
 
         createNotification()
 
-        // 2. Start processing packets
         vpnJob = scope.launch {
             processPackets(vpnInterface!!)
         }
@@ -98,25 +104,17 @@ class AdFilterVpnService : VpnService() {
                 val length = inputStream.read(buffer)
                 if (length <= 0) continue
 
-                // Parse IP Packet
                 val ipVersion = (buffer[0].toInt() shr 4) and 0xF
                 
                 if (ipVersion == 4) {
-                    // IPv4 Processing
-                    // IP Header length (usually 20 bytes)
                     val ipHeaderLength = (buffer[0].toInt() and 0xF) * 4
                     if (length < ipHeaderLength + 8) continue
 
-                    // Protocol (17 = UDP)
                     val protocol = buffer[9].toInt() and 0xFF
-                    if (protocol == 17) {
-                        // UDP Packet. Check destination port (53 = DNS)
-                        // UDP header is 8 bytes
+                    if (protocol == 17) { // UDP
                         val destPort = ((buffer[ipHeaderLength + 2].toInt() and 0xFF) shl 8) or (buffer[ipHeaderLength + 3].toInt() and 0xFF)
                         
-                        if (destPort == 53) {
-                            // It's a DNS query!
-                            // The DNS payload starts after IP header + UDP header
+                        if (destPort == 53) { // DNS
                             val payloadOffset = ipHeaderLength + 8
                             val payloadLength = length - payloadOffset
 
@@ -124,52 +122,153 @@ class AdFilterVpnService : VpnService() {
                                 val dnsQueryBytes = ByteArray(payloadLength)
                                 System.arraycopy(buffer, payloadOffset, dnsQueryBytes, 0, payloadLength)
 
-                                // Hand off to background to avoid blocking the read loop
+                                // Extract original IP header and UDP header for building the response
+                                val ipAndUdpHeader = ByteArray(payloadOffset)
+                                System.arraycopy(buffer, 0, ipAndUdpHeader, 0, payloadOffset)
+
                                 scope.launch {
-                                    handleDnsQuery(dnsQueryBytes, outputStream)
+                                    handleDnsQuery(dnsQueryBytes, ipAndUdpHeader, outputStream)
                                 }
                             }
                         }
                     }
                 }
-                // IPv6 processing would go here (similar structure, but 40-byte header)
             } catch (e: Exception) {
-                if (vpnJob?.isActive == true) {
-                    Log.e(TAG, "Error in VPN read loop", e)
-                }
+                if (vpnJob?.isActive == true) Log.e(TAG, "Error in VPN loop", e)
             }
         }
     }
 
-    private fun handleDnsQuery(dnsQueryBytes: ByteArray, outputStream: FileOutputStream) {
+    private fun handleDnsQuery(dnsQueryBytes: ByteArray, ipAndUdpHeader: ByteArray, outputStream: FileOutputStream) {
         val dnsPacket = DnsPacket.parse(dnsQueryBytes, dnsQueryBytes.size)
         if (dnsPacket == null) return
 
-        Log.d(TAG, "DNS Query: ${dnsPacket.domainName}")
+        var responseBytes: ByteArray? = null
 
-        // FOR NOW: We forward everything because Phase 4 will add the blocklist logic.
-        // In Phase 4, we will replace this with:
-        // if (blocklist.isBlocked(dnsPacket.domainName)) { return fakeResponse } else { forward }
-        
-        val responseBytes = forwarder.forward(dnsPacket.rawData)
-        
-        if (responseBytes != null) {
-            // Need to wrap the response back into a UDP/IP packet to send to the OS.
-            // This is complex to build manually, so we'll use a trick:
-            // We just swap the source and destination IPs and Ports and send it back.
-            
-            // For a true production app, we would write a full IP/TCP stack.
-            // But for ROADGUARD, we can use Android's built-in VPN packet injection
-            // (Since the OS sends us an IP packet, we need to return an IP packet).
+        // Check against blocklist
+        if (DomainBlocklist.isBlocked(dnsPacket.domainName)) {
+            // BLOCKED! Generate fake response locally
+            responseBytes = DnsResponseFactory.createBlockResponse(dnsPacket)
+            StatisticsManager.incrementBlocked()
+            Log.d(TAG, "BLOCKED: ${dnsPacket.domainName}")
+        } else {
+            // ALLOWED. Forward to upstream
+            responseBytes = forwardToUpstream(dnsQueryBytes)
+            if (responseBytes != null) {
+                StatisticsManager.incrementAllowed()
+            }
         }
+
+        if (responseBytes != null) {
+            try {
+                // To write back to the VPN, we need to wrap the response in an IP/UDP packet
+                val finalPacket = buildIpUdpPacket(ipAndUdpHeader, responseBytes)
+                outputStream.write(finalPacket)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to write response to VPN", e)
+            }
+        }
+    }
+
+    private fun forwardToUpstream(query: ByteArray): ByteArray? {
+        var socket: DatagramSocket? = null
+        try {
+            socket = DatagramSocket()
+            socket.soTimeout = 3000 // 3 second timeout
+            val serverIp = InetAddress.getByName(upstreamDns)
+            
+            val request = DatagramPacket(query, query.size, serverIp, 53)
+            socket.send(request)
+
+            val buffer = ByteArray(4096)
+            val response = DatagramPacket(buffer, buffer.size)
+            socket.receive(response)
+
+            return response.data.copyOf(response.length)
+        } catch (e: Exception) {
+            return null
+        } finally {
+            socket?.close()
+        }
+    }
+
+    /**
+     * Takes the original outgoing IP/UDP headers and the new DNS response payload,
+     * swaps the source and destination, recalculates checksums, and builds a valid return packet.
+     */
+    private fun buildIpUdpPacket(originalHeader: ByteArray, dnsResponse: ByteArray): ByteArray {
+        val ipHeaderLength = (originalHeader[0].toInt() and 0xF) * 4
+        val udpHeaderLength = 8
+        val totalLength = ipHeaderLength + udpHeaderLength + dnsResponse.size
+        val packet = ByteArray(totalLength)
+
+        // 1. Copy original IP header (we will modify it)
+        System.arraycopy(originalHeader, 0, packet, 0, ipHeaderLength)
+
+        // 2. Swap Source and Destination IP addresses (Bytes 12-15 and 16-19)
+        for (i in 12..15) {
+            val temp = packet[i]
+            packet[i] = packet[i + 4]
+            packet[i + 4] = temp
+        }
+
+        // 3. Update Total Length in IP header (Bytes 2-3)
+        packet[2] = ((totalLength shr 8) and 0xFF).toByte()
+        packet[3] = (totalLength and 0xFF).toByte()
+
+        // 4. Calculate IP Header Checksum
+        packet[10] = 0
+        packet[11] = 0
+        val ipChecksum = calculateChecksum(packet, 0, ipHeaderLength)
+        packet[10] = ((ipChecksum shr 8) and 0xFF).toByte()
+        packet[11] = (ipChecksum and 0xFF).toByte()
+
+        // 5. Build UDP Header
+        val udpOffset = ipHeaderLength
+        val srcPort = ((originalHeader[udpOffset].toInt() and 0xFF) shl 8) or (originalHeader[udpOffset + 1].toInt() and 0xFF)
+        val destPort = ((originalHeader[udpOffset + 2].toInt() and 0xFF) shl 8) or (originalHeader[udpOffset + 3].toInt() and 0xFF)
+        
+        // Swap ports (Source becomes Destination, Destination becomes Source)
+        packet[udpOffset] = (destPort shr 8).toByte()
+        packet[udpOffset + 1] = (destPort and 0xFF).toByte()
+        packet[udpOffset + 2] = (srcPort shr 8).toByte()
+        packet[udpOffset + 3] = (srcPort and 0xFF).toByte()
+
+        // UDP Length
+        val udpLength = udpHeaderLength + dnsResponse.size
+        packet[udpOffset + 4] = ((udpLength shr 8) and 0xFF).toByte()
+        packet[udpOffset + 5] = (udpLength and 0xFF).toByte()
+
+        // UDP Checksum (optional for IPv4, set to 0)
+        packet[udpOffset + 6] = 0
+        packet[udpOffset + 7] = 0
+
+        // 6. Copy DNS Response Payload
+        System.arraycopy(dnsResponse, 0, packet, udpOffset + udpHeaderLength, dnsResponse.size)
+
+        return packet
+    }
+
+    private fun calculateChecksum(data: ByteArray, offset: Int, length: Int): Int {
+        var sum = 0
+        var i = offset
+        while (i < offset + length - 1) {
+            sum += ((data[i].toInt() and 0xFF) shl 8) or (data[i + 1].toInt() and 0xFF)
+            i += 2
+        }
+        if (i < offset + length) {
+            sum += (data[i].toInt() and 0xFF) shl 8
+        }
+        while (sum shr 16 != 0) {
+            sum = (sum and 0xFFFF) + (sum shr 16)
+        }
+        return sum.inv() and 0xFFFF
     }
 
     private fun stopVpn() {
         vpnJob?.cancel()
         vpnJob = null
-        try {
-            vpnInterface?.close()
-        } catch (e: Exception) {}
+        try { vpnInterface?.close() } catch (e: Exception) {}
         vpnInterface = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
