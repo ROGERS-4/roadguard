@@ -74,7 +74,8 @@ fun DashboardScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(RgBgPrimary),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        // FIXED: Added top padding so the header doesn't clash with the status bar
+        contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp)
     ) {
         item { Header() }
         item { ShieldCard(protectionEnabled, onToggleProtection) }
