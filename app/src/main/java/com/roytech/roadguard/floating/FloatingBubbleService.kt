@@ -3,6 +3,7 @@ package com.roytech.roadguard.floating
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
@@ -15,15 +16,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
-import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.roytech.roadguard.MainActivity
 import com.roytech.roadguard.R
 import com.roytech.roadguard.ui.theme.RoadGuardTheme
 import com.roytech.roadguard.vpn.AdFilterVpnService
 
-class FloatingBubbleService : LifecycleService() {
+class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     private lateinit var windowManager: WindowManager
     private var bubbleView: View? = null
@@ -37,8 +42,18 @@ class FloatingBubbleService : LifecycleService() {
     private var initialTouchX = 0f
     private var initialTouchY = 0f
 
+    // Lifecycle requirements for Compose Overlay
+    private val lifecycleRegistry = LifecycleRegistry(this)
+    private val savedStateRegistryController = SavedStateRegistryController.create(this)
+
+    override val lifecycle: Lifecycle get() = lifecycleRegistry
+    override val savedStateRegistry: SavedStateRegistry get() = savedStateRegistryController.savedStateRegistry
+
     override fun onCreate() {
         super.onCreate()
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        savedStateRegistryController.performRestore(null)
+        
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         createNotificationChannel()
         startForeground(1002, buildNotification())
@@ -93,6 +108,8 @@ class FloatingBubbleService : LifecycleService() {
         })
 
         windowManager.addView(bubbleView, params)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     }
 
     private fun togglePanel() {
@@ -163,6 +180,7 @@ class FloatingBubbleService : LifecycleService() {
         super.onDestroy()
         bubbleView?.let { windowManager.removeView(it) }
         closePanel()
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
     }
 
     private fun createNotificationChannel() {
@@ -181,7 +199,6 @@ class FloatingBubbleService : LifecycleService() {
     }
 
     override fun onBind(intent: Intent): IBinder? {
-        super.onBind(intent)
         return null
     }
 }
