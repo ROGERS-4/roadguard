@@ -5,55 +5,40 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.setViewTreeLifecycleOwner
-import androidx.savedstate.SavedStateRegistry
-import androidx.savedstate.SavedStateRegistryController
-import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import com.roytech.roadguard.MainActivity
 import com.roytech.roadguard.R
-import com.roytech.roadguard.ui.theme.RoadGuardTheme
+import com.roytech.roadguard.statistics.StatisticsManager
 import com.roytech.roadguard.vpn.AdFilterVpnService
 
-class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+class FloatingBubbleService : Service() {
 
     private lateinit var windowManager: WindowManager
     private var bubbleView: View? = null
     private var panelView: View? = null
     private var isPanelOpen = false
-
-    private var isProtectionActive by mutableStateOf(false)
+    private var isProtectionActive = false
 
     private var initialX = 0
     private var initialY = 0
     private var initialTouchX = 0f
     private var initialTouchY = 0f
 
-    // Lifecycle requirements for Compose Overlay
-    private val lifecycleRegistry = LifecycleRegistry(this)
-    private val savedStateRegistryController = SavedStateRegistryController.create(this)
-
-    override val lifecycle: Lifecycle get() = lifecycleRegistry
-    override val savedStateRegistry: SavedStateRegistry get() = savedStateRegistryController.savedStateRegistry
-
     override fun onCreate() {
         super.onCreate()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        savedStateRegistryController.performRestore(null)
-        
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         createNotificationChannel()
         startForeground(1002, buildNotification())
@@ -76,17 +61,17 @@ class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner
             y = 200
         }
 
-        bubbleView = ComposeView(this).apply {
-            setViewTreeLifecycleOwner(this@FloatingBubbleService)
-            setViewTreeSavedStateRegistryOwner(this@FloatingBubbleService)
-            setContent {
-                RoadGuardTheme {
-                    FloatingBubble(onClick = { togglePanel() })
-                }
-            }
+        // Create the bubble programmatically
+        val bubble = TextView(this).apply {
+            text = "🛡️"
+            textSize = 28f
+            setPadding(16, 16, 16, 16)
+            setBackgroundColor(Color.parseColor("#FF263D"))
+            setTextColor(Color.WHITE)
         }
 
-        bubbleView?.setOnTouchListener(object : View.OnTouchListener {
+        // Drag logic
+        bubble.setOnTouchListener(object : View.OnTouchListener {
             override fun onTouch(v: View, event: MotionEvent): Boolean {
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
@@ -99,7 +84,14 @@ class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner
                     MotionEvent.ACTION_MOVE -> {
                         params.x = initialX + (event.rawX - initialTouchX).toInt()
                         params.y = initialY + (event.rawY - initialTouchY).toInt()
-                        windowManager.updateViewLayout(bubbleView, params)
+                        windowManager.updateViewLayout(bubble, params)
+                        return true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        // If it wasn't a drag, treat as a click
+                        if (Math.abs(event.rawX - initialTouchX) < 10 && Math.abs(event.rawY - initialTouchY) < 10) {
+                            togglePanel()
+                        }
                         return true
                     }
                 }
@@ -107,9 +99,8 @@ class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner
             }
         })
 
+        bubbleView = bubble
         windowManager.addView(bubbleView, params)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
     }
 
     private fun togglePanel() {
@@ -135,20 +126,71 @@ class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner
             gravity = Gravity.CENTER
         }
 
-        panelView = ComposeView(this).apply {
-            setViewTreeLifecycleOwner(this@FloatingBubbleService)
-            setViewTreeSavedStateRegistryOwner(this@FloatingBubbleService)
-            setContent {
-                RoadGuardTheme {
-                    ExpandedPanel(
-                        isProtectionActive = isProtectionActive,
-                        onToggleProtection = { toggleProtection() },
-                        onOpenApp = { openApp() },
-                        onClose = { closePanel() }
-                    )
-                }
+        // Create Panel Layout programmatically
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 40, 40, 40)
+            setBackgroundColor(Color.parseColor("#15171D"))
+        }
+
+        val title = TextView(this).apply {
+            text = "ROADGUARD CONTROLLER"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+
+        val status = TextView(this).apply {
+            text = if (isProtectionActive) "PROTECTION ACTIVE" else "PROTECTION INACTIVE"
+            setTextColor(if (isProtectionActive) Color.parseColor("#27D17C") else Color.parseColor("#FF263D"))
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(0, 20, 0, 20)
+        }
+
+        val blocked = TextView(this).apply {
+            text = "Blocked Requests: ${StatisticsManager.blockedCount}"
+            setTextColor(Color.parseColor("#A8ADB8"))
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 30)
+        }
+
+        val toggleBtn = Button(this).apply {
+            text = if (isProtectionActive) "DISABLE PROTECTION" else "ENABLE PROTECTION"
+            setBackgroundColor(if (isProtectionActive) Color.parseColor("#FF263D") else Color.parseColor("#27D17C"))
+            setTextColor(Color.WHITE)
+            setOnClickListener {
+                toggleProtection()
+                closePanel()
             }
         }
+
+        val openBtn = Button(this).apply {
+            text = "OPEN DASHBOARD"
+            setBackgroundColor(Color.parseColor("#1C1F27"))
+            setTextColor(Color.WHITE)
+            setOnClickListener {
+                openApp()
+            }
+        }
+
+        val closeBtn = Button(this).apply {
+            text = "CLOSE"
+            setBackgroundColor(Color.TRANSPARENT)
+            setTextColor(Color.parseColor("#A8ADB8"))
+            setOnClickListener { closePanel() }
+        }
+
+        layout.addView(title)
+        layout.addView(status)
+        layout.addView(blocked)
+        layout.addView(toggleBtn)
+        layout.addView(openBtn)
+        layout.addView(closeBtn)
+
+        panelView = layout
         windowManager.addView(panelView, params)
     }
 
@@ -166,6 +208,8 @@ class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner
             action = if (isProtectionActive) AdFilterVpnService.ACTION_START else AdFilterVpnService.ACTION_STOP
         }
         if (isProtectionActive) startForegroundService(intent) else startService(intent)
+        
+        Toast.makeText(this, if (isProtectionActive) "Protection Enabled" else "Protection Disabled", Toast.LENGTH_SHORT).show()
     }
 
     private fun openApp() {
@@ -180,7 +224,6 @@ class FloatingBubbleService : Service(), LifecycleOwner, SavedStateRegistryOwner
         super.onDestroy()
         bubbleView?.let { windowManager.removeView(it) }
         closePanel()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
     }
 
     private fun createNotificationChannel() {
