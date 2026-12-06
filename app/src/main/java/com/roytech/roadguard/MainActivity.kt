@@ -4,15 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.compose.rememberNavController
 import com.roytech.roadguard.ui.navigation.RoadGuardNavGraph
 import com.roytech.roadguard.ui.theme.RoadGuardTheme
@@ -38,10 +39,9 @@ class MainActivity : ComponentActivity() {
                     if (protectionEnabled) onRequestVpnPermission()
                 }
 
-                // Scaffold automatically handles system bars (status/nav)
                 Scaffold(
                     containerColor = RgBgPrimary,
-                    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets.systemBars
+                    contentWindowInsets = WindowInsets.systemBars
                 ) { innerPadding ->
                     RoadGuardNavGraph(
                         navController = navController,
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
                         onToggleProtection = onToggleProtection,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding) // Applies the safe area padding
+                            .padding(innerPadding)
                     )
                 }
             }
