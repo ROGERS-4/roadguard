@@ -18,6 +18,21 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      # THIS IS THE MAGIC FIX: It finds where the app folder actually is
+      # and moves the build files to the correct place before compiling.
+      - name: Fix folder structure automatically
+        run: |
+          if [ -d "roadguard" ]; then
+            mv roadguard/* .
+            mv roadguard/.* . 2>/dev/null || true
+            rm -rf roadguard
+          fi
+          if [ -d "ROADGUARD" ]; then
+            mv ROADGUARD/* .
+            mv ROADGUARD/.* . 2>/dev/null || true
+            rm -rf ROADGUARD
+          fi
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
