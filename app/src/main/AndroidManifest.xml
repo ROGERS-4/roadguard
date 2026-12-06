@@ -47,5 +47,15 @@
                 android:value="specialUse" />
         </service>
 
+        <!-- Register the Floating Bubble Service -->
+        <service
+            android:name=".floating.FloatingBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <meta-data
+                android:name="android.app.foregroundServiceType"
+                android:value="specialUse" />
+        </service>
+
     </application>
 </manifest>
