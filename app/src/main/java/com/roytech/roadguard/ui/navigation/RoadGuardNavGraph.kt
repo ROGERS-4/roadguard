@@ -45,22 +45,15 @@ fun RoadGuardNavGraph(
             )
         }
 
-        // Real Screens
-        composable(Routes.GAMING) {
-            GamingScreen(onBack = { navController.popBackStack() })
-        }
-        composable(Routes.ABOUT) {
-            AboutScreen(onBack = { navController.popBackStack() })
-        }
-        composable(Routes.SETTINGS) {
-            SettingsScreen(onBack = { navController.popBackStack() })
-        }
+        composable(Routes.GAMING) { GamingScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.SETTINGS) { SettingsScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.EXCLUSIONS) { ExclusionsScreen(onBack = { navController.popBackStack() }) }
 
-        // Placeholders for future phases
+        // Placeholders
         composable(Routes.STATISTICS) { PlaceholderScreen("STATISTICS", "Delivered in Phase 7", onBack = { navController.popBackStack() }) }
         composable(Routes.BLOCKLISTS) { PlaceholderScreen("BLOCKLISTS", "Delivered in Phase 4", onBack = { navController.popBackStack() }) }
         composable(Routes.WHITELIST) { PlaceholderScreen("WHITELIST", "Delivered in Phase 4", onBack = { navController.popBackStack() }) }
         composable(Routes.DNS) { PlaceholderScreen("DNS SETTINGS", "Delivered in Phase 3", onBack = { navController.popBackStack() }) }
-        composable(Routes.EXCLUSIONS) { PlaceholderScreen("APP EXCLUSIONS", "Delivered in Phase 6", onBack = { navController.popBackStack() }) }
     }
 }
