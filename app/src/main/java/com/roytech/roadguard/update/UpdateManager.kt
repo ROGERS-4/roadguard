@@ -8,7 +8,6 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Environment
 import androidx.core.content.FileProvider
-import com.roytech.roadguard.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -18,24 +17,32 @@ import java.net.URL
 object UpdateManager {
     private const val GITHUB_REPO = "ROGERS-4/roadguard"
     private const val API_URL = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
+    private const val PREFS_NAME = "roadguard_update_prefs"
+    private const val KEY_LAST_VERSION = "last_installed_version"
 
-    suspend fun checkForUpdates(): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun checkForUpdates(context: Context): UpdateInfo? = withContext(Dispatchers.IO) {
         try {
             val response = URL(API_URL).readText()
             val json = JSONObject(response)
             
-            // Latest version from GitHub (e.g., "v1.0.62")
-            val latestVersionRaw = json.getString("tag_name")
-            val latestVersion = latestVersionRaw.replace("v", "").trim()
+            val latestVersionTag = json.getString("tag_name").trim() // e.g., "v1.0.66"
             
-            // Current version (removes "-debug" just in case)
-            val currentVersion = BuildConfig.VERSION_NAME.replace("-debug", "").trim()
-            
-            if (isNewerVersion(latestVersion, currentVersion)) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val lastInstalledVersion = prefs.getString(KEY_LAST_VERSION, null)
+
+            // If this is the very first time installing the app, 
+            // we just save the current version and don't show a popup.
+            if (lastInstalledVersion == null) {
+                prefs.edit().putString(KEY_LAST_VERSION, latestVersionTag).apply()
+                return@withContext null
+            }
+
+            // If the version on GitHub is different from the last one we installed, prompt!
+            if (latestVersionTag != lastInstalledVersion) {
                 val assets = json.getJSONArray("assets")
                 if (assets.length() > 0) {
                     val apkUrl = assets.getJSONObject(0).getString("browser_download_url")
-                    return@withContext UpdateInfo(latestVersionRaw, apkUrl)
+                    return@withContext UpdateInfo(latestVersionTag, apkUrl)
                 }
             }
             return@withContext null
@@ -44,20 +51,11 @@ object UpdateManager {
         }
     }
 
-    private fun isNewerVersion(latest: String, current: String): Boolean {
-        val latestParts = latest.split(".").map { it.toIntOrNull() ?: 0 }
-        val currentParts = current.split(".").map { it.toIntOrNull() ?: 0 }
-        
-        for (i in 0 until maxOf(latestParts.size, currentParts.size)) {
-            val l = latestParts.getOrElse(i) { 0 }
-            val c = currentParts.getOrElse(i) { 0 }
-            if (l > c) return true
-            if (l < c) return false
-        }
-        return false
-    }
+    fun downloadAndInstall(context: Context, apkUrl: String, versionTag: String) {
+        // Save the version tag so the popup never shows for this release again
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_LAST_VERSION, versionTag).apply()
 
-    fun downloadAndInstall(context: Context, apkUrl: String) {
         val request = DownloadManager.Request(Uri.parse(apkUrl))
             .setTitle("ROADGUARD Update")
             .setDescription("Downloading latest protection engine...")
