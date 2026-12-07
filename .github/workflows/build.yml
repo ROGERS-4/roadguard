@@ -28,24 +28,17 @@ jobs:
             mv roadguard/.* . 2>/dev/null || true
             rm -rf roadguard
           fi
-          if [ -d "ROADGUARD" ]; then
-            mv ROADGUARD/* .
-            mv ROADGUARD/.* . 2>/dev/null || true
-            rm -rf ROADGUARD
-          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
-      - name: Build Release APK
-        run: gradle assembleRelease
+      # Build the Debug APK (it is already signed and ready to install)
+      - name: Build Debug APK
+        run: gradle assembleDebug
 
-      - name: Sign APK (Debug Key for easy testing)
-        run: |
-          # This signs the release APK with a debug key so it can be installed directly
-          # In a production app, you would use your own keystore here
-          cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-signed.apk
-          $ANDROID_HOME/build-tools/34.0.0/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android --out app/build/outputs/apk/release/ROADGUARD.apk app/build/outputs/apk/release/app-release-signed.apk || true
+      # Rename it so the download link is clean
+      - name: Rename APK
+        run: mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/ROADGUARD.apk
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
@@ -58,6 +51,6 @@ jobs:
             - Floating Controller
             - Real-time Statistics
             - App Exclusions
-          files: app/build/outputs/apk/release/ROADGUARD.apk
+          files: app/build/outputs/apk/debug/ROADGUARD.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
