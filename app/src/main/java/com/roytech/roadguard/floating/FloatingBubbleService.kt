@@ -61,13 +61,19 @@ class FloatingBubbleService : Service() {
             y = 200
         }
 
-        // Create the bubble programmatically
+        // 1. Create the bubble programmatically (Circular & Translucent)
         val bubble = TextView(this).apply {
             text = "🛡️"
-            textSize = 28f
-            setPadding(16, 16, 16, 16)
-            setBackgroundColor(Color.parseColor("#FF263D"))
-            setTextColor(Color.WHITE)
+            textSize = 24f
+            gravity = Gravity.CENTER
+            setPadding(20, 20, 20, 20)
+            
+            // Set a translucent red background
+            val drawable = GradientDrawable()
+            drawable.shape = GradientDrawable.OVAL
+            drawable.setColor(Color.parseColor("#CCFF263D")) // CC means 80% opacity
+            drawable.setStroke(2, Color.WHITE) // White border
+            background = drawable
         }
 
         // Drag logic
@@ -129,14 +135,21 @@ class FloatingBubbleService : Service() {
         // Create Panel Layout programmatically
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(40, 40, 40, 40)
-            setBackgroundColor(Color.parseColor("#15171D"))
+            setPadding(60, 60, 60, 60)
+            
+            // Rounded corners for the panel
+            val drawable = GradientDrawable()
+            drawable.shape = GradientDrawable.RECTANGLE
+            drawable.cornerRadius = 40f
+            drawable.setColor(Color.parseColor("#EE15171D")) // Mostly solid dark
+            drawable.setStroke(2, Color.parseColor("#FF263D"))
+            background = drawable
         }
 
         val title = TextView(this).apply {
             text = "ROADGUARD CONTROLLER"
             setTextColor(Color.WHITE)
-            textSize = 18f
+            textSize = 16f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
         }
@@ -146,15 +159,7 @@ class FloatingBubbleService : Service() {
             setTextColor(if (isProtectionActive) Color.parseColor("#27D17C") else Color.parseColor("#FF263D"))
             textSize = 14f
             gravity = Gravity.CENTER
-            setPadding(0, 20, 0, 20)
-        }
-
-        val blocked = TextView(this).apply {
-            text = "Blocked Requests: ${StatisticsManager.blockedCount}"
-            setTextColor(Color.parseColor("#A8ADB8"))
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 30)
+            setPadding(0, 30, 0, 30)
         }
 
         val toggleBtn = Button(this).apply {
@@ -176,19 +181,21 @@ class FloatingBubbleService : Service() {
             }
         }
 
-        val closeBtn = Button(this).apply {
-            text = "CLOSE"
+        val hideBtn = Button(this).apply {
+            text = "HIDE CONTROLLER"
             setBackgroundColor(Color.TRANSPARENT)
             setTextColor(Color.parseColor("#A8ADB8"))
-            setOnClickListener { closePanel() }
+            setOnClickListener {
+                // Completely stop the service and remove the bubble
+                stopSelf()
+            }
         }
 
         layout.addView(title)
         layout.addView(status)
-        layout.addView(blocked)
         layout.addView(toggleBtn)
         layout.addView(openBtn)
-        layout.addView(closeBtn)
+        layout.addView(hideBtn)
 
         panelView = layout
         windowManager.addView(panelView, params)
