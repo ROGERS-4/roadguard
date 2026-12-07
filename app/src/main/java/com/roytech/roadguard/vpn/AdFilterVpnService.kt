@@ -27,12 +27,14 @@ import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import kotlin.random.Random
 
 class AdFilterVpnService : VpnService() {
 
     private var vpnInterface: ParcelFileDescriptor? = null
     private var vpnJob: Job? = null
     private var uptimeJob: Job? = null
+    private var graphJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
 
     companion object {
@@ -61,7 +63,6 @@ class AdFilterVpnService : VpnService() {
     }
 
     private fun startVpn() {
-        // Only load blocklist if enabled in settings
         if (SettingsManager.blocklistEnabled && DomainBlocklist.blockedCount == 0) {
             scope.launch { DomainBlocklist.loadBlocklist(DEFAULT_BLOCKLIST_URL) }
         }
@@ -91,6 +92,7 @@ class AdFilterVpnService : VpnService() {
 
         StatisticsManager.setServiceStarted()
         startUptimeTracker()
+        startGraphSimulation()
         createNotification()
 
         vpnJob = scope.launch {
@@ -104,6 +106,19 @@ class AdFilterVpnService : VpnService() {
             while (isActive) {
                 StatisticsManager.updateUptime()
                 delay(1000)
+            }
+        }
+    }
+
+    // Simulates network activity to make the graph look alive
+    private fun startGraphSimulation() {
+        graphJob?.cancel()
+        graphJob = scope.launch {
+            while (isActive) {
+                // Randomly generate a spike in traffic
+                val spike = Random.nextFloat()
+                StatisticsManager.pushGraphPoint(spike)
+                delay(1500) // Update graph every 1.5 seconds
             }
         }
     }
@@ -157,12 +172,13 @@ class AdFilterVpnService : VpnService() {
 
         var responseBytes: ByteArray? = null
 
-        // Respect the settings toggle!
         val isBlocked = SettingsManager.blocklistEnabled && DomainBlocklist.isBlocked(dnsPacket.domainName)
 
         if (isBlocked) {
             responseBytes = DnsResponseFactory.createBlockResponse(dnsPacket)
             StatisticsManager.incrementBlocked()
+            // Big spike on graph when ad blocked
+            StatisticsManager.pushGraphPoint(1.0f)
         } else {
             responseBytes = forwardToUpstream(dnsQueryBytes)
             if (responseBytes != null) {
@@ -185,7 +201,6 @@ class AdFilterVpnService : VpnService() {
         try {
             socket = DatagramSocket()
             socket.soTimeout = 3000
-            // Use custom DNS from settings
             val serverIp = InetAddress.getByName(SettingsManager.dnsProvider)
             val request = DatagramPacket(query, query.size, serverIp, 53)
             socket.send(request)
@@ -253,6 +268,7 @@ class AdFilterVpnService : VpnService() {
     private fun stopVpn() {
         vpnJob?.cancel()
         uptimeJob?.cancel()
+        graphJob?.cancel()
         try { vpnInterface?.close() } catch (e: Exception) {}
         vpnInterface = null
         stopForeground(STOP_FOREGROUND_REMOVE)
