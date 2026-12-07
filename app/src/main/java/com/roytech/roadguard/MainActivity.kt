@@ -9,18 +9,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.rememberNavController
 import com.roytech.roadguard.ui.navigation.RoadGuardNavGraph
@@ -45,28 +42,28 @@ class MainActivity : ComponentActivity() {
                 var isDownloading by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
-                    updateInfo = UpdateManager.checkForUpdates()
+                    updateInfo = UpdateManager.checkForUpdates(context)
                 }
 
                 if (updateInfo != null) {
                     AlertDialog(
                         onDismissRequest = { if (!isDownloading) updateInfo = null },
                         containerColor = RgCard,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
                         title = { 
                             Text("Update Available", color = RgWhite, fontWeight = FontWeight.Bold, fontSize = 20.sp) 
                         },
                         text = { 
-                            Column {
+                            androidx.compose.foundation.layout.Column {
                                 Text("ROADGUARD ${updateInfo!!.version} is ready to install. This brings the latest security and performance updates.", color = RgTextSecondary)
                                 if (isDownloading) {
-                                    Spacer(Modifier.height(16.dp))
+                                    androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
                                     LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                                        modifier = Modifier.fillMaxSize().padding(4.dp),
                                         color = RgRed,
                                         trackColor = RgBgSecondary
                                     )
-                                    Spacer(Modifier.height(8.dp))
+                                    androidx.compose.foundation.layout.Spacer(Modifier.padding(4.dp))
                                     Text("Downloading update...", color = RgSuccess, fontSize = 12.sp)
                                 }
                             }
@@ -76,11 +73,10 @@ class MainActivity : ComponentActivity() {
                                 Button(
                                     onClick = {
                                         isDownloading = true
-                                        UpdateManager.downloadAndInstall(context, updateInfo!!.downloadUrl)
-                                        // The dialog will close automatically once the installer opens
+                                        UpdateManager.downloadAndInstall(context, updateInfo!!.downloadUrl, updateInfo!!.version)
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = RgRed),
-                                    shape = RoundedCornerShape(12.dp)
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                                 ) {
                                     Text("UPDATE NOW", color = RgWhite, fontWeight = FontWeight.Bold)
                                 }
