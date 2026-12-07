@@ -52,8 +52,6 @@ fun RoadGuardNavGraph(
         composable(Routes.STATISTICS) { StatisticsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.DNS) { DnsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.WHITELIST) { WhitelistScreen(onBack = { navController.popBackStack() }) }
-
-        // Placeholders
-        composable(Routes.BLOCKLISTS) { PlaceholderScreen("BLOCKLISTS", "Delivered in Phase 4", onBack = { navController.popBackStack() }) }
+        composable(Routes.BLOCKLISTS) { BlocklistsScreen(onBack = { navController.popBackStack() }) }
     }
 }
