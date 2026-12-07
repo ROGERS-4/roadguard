@@ -257,10 +257,9 @@ private fun StatusStrip(protectionEnabled: Boolean) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Hooked up to real statistics!
         StatusTile("BLOCKED", StatisticsManager.blockedCount.toString(), RgRed, Modifier.weight(1f))
         StatusTile("ALLOWED", StatisticsManager.allowedCount.toString(), RgSuccess, Modifier.weight(1f))
-        StatusTile("RATE", "${StatisticsManager.protectionPercentage}%", if (protectionEnabled) RgSuccess else RgTextSecondary, Modifier.weight(1f))
+        StatusTile("UPTIME", StatisticsManager.formatUptime(), if (protectionEnabled) RgSuccess else RgTextSecondary, Modifier.weight(1f))
     }
 }
 
