@@ -1,14 +1,15 @@
 package com.roytech.roadguard
 
 import android.app.Application
+import com.roytech.roadguard.settings.SettingsManager
 import com.roytech.roadguard.statistics.StatisticsManager
 
 class RoadGuardApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Initialize stats when app starts
         StatisticsManager.init(this)
+        SettingsManager.init(this)
     }
 
     companion object {
