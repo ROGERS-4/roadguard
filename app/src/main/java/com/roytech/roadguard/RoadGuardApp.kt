@@ -1,19 +1,14 @@
 package com.roytech.roadguard
 
 import android.app.Application
+import com.roytech.roadguard.statistics.StatisticsManager
 
-/**
- * ROADGUARD Application class.
- * Holds app-wide singletons to be populated in later phases
- * (VPN controller, blocklist manager, statistics repository, etc.).
- */
 class RoadGuardApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Phase 4+: initialize BlocklistManager
-        // Phase 7+: initialize StatisticsRepository
-        // Phase 8+: initialize SettingsManager
+        // Initialize stats when app starts
+        StatisticsManager.init(this)
     }
 
     companion object {
