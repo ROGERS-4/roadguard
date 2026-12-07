@@ -18,6 +18,8 @@ import com.roytech.roadguard.statistics.StatisticsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -29,6 +31,7 @@ class AdFilterVpnService : VpnService() {
 
     private var vpnInterface: ParcelFileDescriptor? = null
     private var vpnJob: Job? = null
+    private var uptimeJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
     private val upstreamDns = "1.1.1.1"
 
@@ -40,7 +43,6 @@ class AdFilterVpnService : VpnService() {
         private const val CHANNEL_ID = "vpn_channel"
         private const val DEFAULT_BLOCKLIST_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
         
-        // Hold excluded apps in memory for Phase 6
         val excludedPackages = mutableSetOf<String>()
     }
 
@@ -50,7 +52,6 @@ class AdFilterVpnService : VpnService() {
             return START_NOT_STICKY
         }
 
-        // Restart VPN if it's already running to apply exclusions
         if (vpnInterface != null) {
             stopVpn()
         }
@@ -61,9 +62,7 @@ class AdFilterVpnService : VpnService() {
 
     private fun startVpn() {
         if (DomainBlocklist.blockedCount == 0) {
-            scope.launch {
-                DomainBlocklist.loadBlocklist(DEFAULT_BLOCKLIST_URL)
-            }
+            scope.launch { DomainBlocklist.loadBlocklist(DEFAULT_BLOCKLIST_URL) }
         }
 
         val builder = Builder()
@@ -73,19 +72,13 @@ class AdFilterVpnService : VpnService() {
             .addDnsServer("10.111.222.2")
             .addRoute("10.111.222.2", 32)
 
-        // APPLY APP EXCLUSIONS HERE
         excludedPackages.forEach { pkg ->
-            try {
-                builder.addDisallowedApplication(pkg)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to exclude package: $pkg", e)
-            }
+            try { builder.addDisallowedApplication(pkg) } catch (e: Exception) {}
         }
 
         try {
             vpnInterface = builder.establish()
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to establish VPN", e)
             stopSelf()
             return
         }
@@ -95,10 +88,22 @@ class AdFilterVpnService : VpnService() {
             return
         }
 
+        StatisticsManager.setServiceStarted()
+        startUptimeTracker()
         createNotification()
 
         vpnJob = scope.launch {
             processPackets(vpnInterface!!)
+        }
+    }
+
+    private fun startUptimeTracker() {
+        uptimeJob?.cancel()
+        uptimeJob = scope.launch {
+            while (isActive) {
+                StatisticsManager.updateUptime()
+                delay(1000) // Update every second
+            }
         }
     }
 
@@ -118,7 +123,7 @@ class AdFilterVpnService : VpnService() {
                     if (length < ipHeaderLength + 8) continue
 
                     val protocol = buffer[9].toInt() and 0xFF
-                    if (protocol == 17) { // UDP
+                    if (protocol == 17) {
                         val destPort = ((buffer[ipHeaderLength + 2].toInt() and 0xFF) shl 8) or (buffer[ipHeaderLength + 3].toInt() and 0xFF)
                         
                         if (destPort == 53) {
@@ -154,7 +159,6 @@ class AdFilterVpnService : VpnService() {
         if (DomainBlocklist.isBlocked(dnsPacket.domainName)) {
             responseBytes = DnsResponseFactory.createBlockResponse(dnsPacket)
             StatisticsManager.incrementBlocked()
-            Log.d(TAG, "BLOCKED: ${dnsPacket.domainName}")
         } else {
             responseBytes = forwardToUpstream(dnsQueryBytes)
             if (responseBytes != null) {
@@ -167,7 +171,7 @@ class AdFilterVpnService : VpnService() {
                 val finalPacket = buildIpUdpPacket(ipAndUdpHeader, responseBytes)
                 outputStream.write(finalPacket)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to write response to VPN", e)
+                Log.e(TAG, "Failed to write response", e)
             }
         }
     }
@@ -243,7 +247,7 @@ class AdFilterVpnService : VpnService() {
 
     private fun stopVpn() {
         vpnJob?.cancel()
-        vpnJob = null
+        uptimeJob?.cancel()
         try { vpnInterface?.close() } catch (e: Exception) {}
         vpnInterface = null
         stopForeground(STOP_FOREGROUND_REMOVE)
