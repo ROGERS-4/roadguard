@@ -13,8 +13,8 @@ android {
         applicationId = "com.roytech.roadguard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.1"
+        versionCode = 72 // Increment this manually every time you push code
+        versionName = "1.0.72"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -29,7 +29,7 @@ android {
             )
         }
         debug {
-            applicationIdSuffix = ".debug"
+            // REMOVED the .debug suffix so the updater works perfectly
             versionNameSuffix = "-debug"
         }
     }
