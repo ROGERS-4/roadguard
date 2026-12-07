@@ -29,16 +29,25 @@ jobs:
             rm -rf roadguard
           fi
 
+      # Decode the Base64 string back into a .jks file
+      - name: Decode Keystore
+        env:
+          ENCODED_STRING: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo $ENCODED_STRING | base64 -di > my-release-key.jks
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
 
-      # Build the Debug APK (it is already signed and ready to install)
-      - name: Build Debug APK
-        run: gradle assembleDebug
+      # Build the Release APK
+      - name: Build Release APK
+        run: gradle assembleRelease
 
-      # Rename it so the download link is clean
-      - name: Rename APK
-        run: mv app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/ROADGUARD.apk
+      # Sign the APK with your permanent keystore
+      - name: Sign APK
+        run: |
+          cp app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/ROADGUARD.apk
+          $ANDROID_HOME/build-tools/34.0.0/apksigner sign --ks my-release-key.jks --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} --key-pass pass:${{ secrets.KEY_PASSWORD }} --out app/build/outputs/apk/release/ROADGUARD.apk app/build/outputs/apk/release/ROADGUARD.apk
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
@@ -51,6 +60,6 @@ jobs:
             - Floating Controller
             - Real-time Statistics
             - App Exclusions
-          files: app/build/outputs/apk/debug/ROADGUARD.apk
+          files: app/build/outputs/apk/release/ROADGUARD.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
