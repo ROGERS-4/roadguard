@@ -1,5 +1,6 @@
 package com.roytech.roadguard.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,8 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,18 +32,19 @@ import com.roytech.roadguard.ui.theme.*
 
 @Composable
 fun StatisticsScreen(onBack: () -> Unit) {
-    // Accessing the live state variables makes this screen update automatically
     val blocked = StatisticsManager.blockedCount
     val allowed = StatisticsManager.allowedCount
     val rate = StatisticsManager.protectionPercentage
     val uptime = StatisticsManager.formatUptime()
+    
+    // Observe the live graph data
+    val graphData = StatisticsManager.liveGraphData.toList()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(RgBgPrimary)
     ) {
-        // Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -59,7 +63,6 @@ fun StatisticsScreen(onBack: () -> Unit) {
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Cards
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard("BLOCKED", blocked.toString(), RgRed, Modifier.weight(1f))
                 StatCard("ALLOWED", allowed.toString(), RgSuccess, Modifier.weight(1f))
@@ -70,41 +73,86 @@ fun StatisticsScreen(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("ACTIVITY (LAST 7 DAYS)", color = RgTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Text("LIVE NETWORK ACTIVITY", color = RgTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             
-            // Custom Bar Chart
+            // The Live Graph
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(24.dp))
                     .background(RgCard)
-                    .border(1.dp, RgBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, RgBorder, RoundedCornerShape(24.dp))
                     .padding(16.dp)
             ) {
-                // Fake data for visual representation (Phase 8 will hook up real historical DB)
-                val data = listOf(0.2f, 0.5f, 0.1f, 0.8f, 0.4f, 0.6f, 0.3f)
-                val labels = listOf("M", "T", "W", "T", "F", "S", "S")
-                
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val barWidth = size.width / (data.size * 2)
-                    val spacing = barWidth
-                    
-                    data.forEachIndexed { index, value ->
-                        val x = index * (barWidth + spacing) + spacing / 2
-                        val barHeight = size.height * value
-                        val y = size.height - barHeight
-                        
-                        drawRect(
-                            color = RgRed,
-                            topLeft = Offset(x, y),
-                            size = Size(barWidth, barHeight)
-                        )
+                    if (graphData.size < 2) return@Canvas
+
+                    val width = size.width
+                    val height = size.height
+                    val spacing = width / (graphData.size - 1)
+
+                    // Draw the gradient fill under the line
+                    val fillPath = Path().apply {
+                        moveTo(0f, height)
+                        graphData.forEachIndexed { index, value ->
+                            val x = index * spacing
+                            val y = height - (value * height)
+                            lineTo(x, y)
+                        }
+                        lineTo(width, height)
+                        close()
                     }
+                    drawPath(
+                        path = fillPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(RgRed.copy(alpha = 0.4f), Color.Transparent)
+                        )
+                    )
+
+                    // Draw the glowing line
+                    val linePath = Path().apply {
+                        graphData.forEachIndexed { index, value ->
+                            val x = index * spacing
+                            val y = height - (value * height)
+                            if (index == 0) moveTo(x, y) else lineTo(x, y)
+                        }
+                    }
+
+                    drawPath(
+                        path = linePath,
+                        color = RgRed,
+                        style = Stroke(width = 4.dp.toPx())
+                    )
+
+                    // Draw the moving dot at the end
+                    val lastX = width
+                    val lastY = height - (graphData.last() * height)
+                    drawCircle(
+                        color = RgWhite,
+                        radius = 6.dp.toPx(),
+                        center = Offset(lastX, lastY)
+                    )
+                    drawCircle(
+                        color = RgRed.copy(alpha = 0.5f),
+                        radius = 12.dp.toPx(),
+                        center = Offset(lastX, lastY)
+                    )
                 }
             }
+            
+            // Legend
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                LegendItem(RgSuccess, "WEAK")
+                LegendItem(RgWarning, "MODERATE")
+                LegendItem(RgRed, "STRONG")
+            }
 
-            // Reset Button
+            Spacer(Modifier.height(16.dp))
+
             Button(
                 onClick = { StatisticsManager.reset() },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -118,6 +166,15 @@ fun StatisticsScreen(onBack: () -> Unit) {
             }
         }
         BrandFooter()
+    }
+}
+
+@Composable
+private fun LegendItem(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = RgTextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
