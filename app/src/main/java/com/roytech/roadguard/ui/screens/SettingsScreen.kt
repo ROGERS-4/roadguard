@@ -1,5 +1,6 @@
 package com.roytech.roadguard.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,20 +18,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.roytech.roadguard.statistics.StatisticsManager
 import com.roytech.roadguard.ui.components.BrandFooter
 import com.roytech.roadguard.ui.theme.*
+import com.roytech.roadguard.vpn.AdFilterVpnService
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(RgBgPrimary)
     ) {
-        // Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -45,33 +50,24 @@ fun SettingsScreen(onBack: () -> Unit) {
             Text("SETTINGS", color = RgWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
 
-        // Content
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SettingsSectionTitle("GENERAL")
-            SettingsItem(Icons.Outlined.Security, "Protection Mode", "Standard DNS filtering")
-            SettingsItem(Icons.Outlined.Dns, "DNS Provider", "Cloudflare (1.1.1.1)")
-            SettingsItem(Icons.Outlined.SportsEsports, "Gaming Mode", "Floating controller enabled")
-            
-            Spacer(Modifier.height(8.dp))
-            
-            SettingsSectionTitle("SYSTEM")
-            SettingsItem(Icons.Outlined.Notifications, "Notifications", "Show active VPN status")
-            SettingsItem(Icons.Outlined.BatterySaver, "Battery Optimization", "Exempt from system limits")
-            
-            Spacer(Modifier.height(8.dp))
-            
             SettingsSectionTitle("DATA & PRIVACY")
-            SettingsItem(Icons.Outlined.Delete, "Clear Statistics", "Reset all filtering data")
-            SettingsItem(Icons.Outlined.Info, "Privacy Policy", "Read our policy")
+            SettingsItem(Icons.Outlined.Delete, "Clear Statistics", "Reset all filtering data", onClick = { StatisticsManager.reset() })
+            SettingsItem(Icons.Outlined.Info, "Privacy Policy", "Read our policy", onClick = {})
             
             Spacer(Modifier.height(24.dp))
             
-            // Emergency Stop Button
             Button(
-                onClick = { /* Phase 8 will implement emergency stop */ },
+                onClick = { 
+                    // Emergency Stop
+                    val intent = Intent(context, AdFilterVpnService::class.java).apply {
+                        action = AdFilterVpnService.ACTION_STOP
+                    }
+                    context.startService(intent)
+                },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = RgRedDark),
                 shape = RoundedCornerShape(16.dp)
@@ -92,9 +88,9 @@ private fun SettingsSectionTitle(title: String) {
 }
 
 @Composable
-private fun SettingsItem(icon: ImageVector, title: String, subtitle: String) {
+private fun SettingsItem(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(RgCard).border(1.dp, RgBorder, RoundedCornerShape(16.dp)).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(RgCard).border(1.dp, RgBorder, RoundedCornerShape(16.dp)).clickable { onClick() }.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, tint = RgTextSecondary)
