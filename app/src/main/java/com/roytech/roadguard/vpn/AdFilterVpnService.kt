@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import com.roytech.roadguard.MainActivity
 import com.roytech.roadguard.R
 import com.roytech.roadguard.filter.DomainBlocklist
+import com.roytech.roadguard.settings.SettingsManager
 import com.roytech.roadguard.statistics.StatisticsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +34,6 @@ class AdFilterVpnService : VpnService() {
     private var vpnJob: Job? = null
     private var uptimeJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
-    private val upstreamDns = "1.1.1.1"
 
     companion object {
         private const val TAG = "AdFilterVpn"
@@ -61,7 +61,8 @@ class AdFilterVpnService : VpnService() {
     }
 
     private fun startVpn() {
-        if (DomainBlocklist.blockedCount == 0) {
+        // Only load blocklist if enabled in settings
+        if (SettingsManager.blocklistEnabled && DomainBlocklist.blockedCount == 0) {
             scope.launch { DomainBlocklist.loadBlocklist(DEFAULT_BLOCKLIST_URL) }
         }
 
@@ -102,7 +103,7 @@ class AdFilterVpnService : VpnService() {
         uptimeJob = scope.launch {
             while (isActive) {
                 StatisticsManager.updateUptime()
-                delay(1000) // Update every second
+                delay(1000)
             }
         }
     }
@@ -156,7 +157,10 @@ class AdFilterVpnService : VpnService() {
 
         var responseBytes: ByteArray? = null
 
-        if (DomainBlocklist.isBlocked(dnsPacket.domainName)) {
+        // Respect the settings toggle!
+        val isBlocked = SettingsManager.blocklistEnabled && DomainBlocklist.isBlocked(dnsPacket.domainName)
+
+        if (isBlocked) {
             responseBytes = DnsResponseFactory.createBlockResponse(dnsPacket)
             StatisticsManager.incrementBlocked()
         } else {
@@ -181,7 +185,8 @@ class AdFilterVpnService : VpnService() {
         try {
             socket = DatagramSocket()
             socket.soTimeout = 3000
-            val serverIp = InetAddress.getByName(upstreamDns)
+            // Use custom DNS from settings
+            val serverIp = InetAddress.getByName(SettingsManager.dnsProvider)
             val request = DatagramPacket(query, query.size, serverIp, 53)
             socket.send(request)
             val buffer = ByteArray(4096)
