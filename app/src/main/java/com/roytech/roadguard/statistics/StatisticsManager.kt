@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.roytech.roadguard.RoadGuardApp
+import androidx.compose.runtime.mutableStateListOf
 
 object StatisticsManager {
     private const val PREFS_NAME = "roadguard_stats"
@@ -22,6 +22,9 @@ object StatisticsManager {
     var uptimeSeconds by mutableStateOf(0L)
         private set
 
+    // Live graph data (holds the last 20 data points)
+    val liveGraphData = mutableStateListOf<Float>()
+
     val protectionPercentage: Int
         get() {
             val total = blockedCount + allowedCount
@@ -34,10 +37,14 @@ object StatisticsManager {
         blockedCount = prefs.getInt(KEY_BLOCKED, 0)
         allowedCount = prefs.getInt(KEY_ALLOWED, 0)
         
-        // Calculate uptime if service was running
         val startTime = prefs.getLong(KEY_START_TIME, 0L)
         if (startTime > 0) {
             uptimeSeconds = (System.currentTimeMillis() - startTime) / 1000
+        }
+
+        // Pre-fill graph with a base line
+        if (liveGraphData.isEmpty()) {
+            repeat(20) { liveGraphData.add(0.1f) }
         }
     }
 
@@ -71,10 +78,20 @@ object StatisticsManager {
         return String.format("%02d:%02d:%02d", hours, minutes, seconds)
     }
 
+    // Call this to push a new point to the graph
+    fun pushGraphPoint(intensity: Float) {
+        if (liveGraphData.size >= 20) {
+            liveGraphData.removeAt(0)
+        }
+        liveGraphData.add(intensity.coerceIn(0.1f, 1f))
+    }
+
     fun reset() {
         blockedCount = 0
         allowedCount = 0
         uptimeSeconds = 0
+        liveGraphData.clear()
+        repeat(20) { liveGraphData.add(0.1f) }
         prefs.edit().clear().apply()
     }
 }
