@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    
+    <!-- For In-App Updates -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".RoadGuardApp"
@@ -33,7 +36,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Register the VPN Service -->
         <service
             android:name=".vpn.AdFilterVpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
@@ -47,7 +49,6 @@
                 android:value="specialUse" />
         </service>
 
-        <!-- Register the Floating Bubble Service -->
         <service
             android:name=".floating.FloatingBubbleService"
             android:exported="false"
