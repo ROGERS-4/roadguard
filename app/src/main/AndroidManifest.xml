@@ -9,9 +9,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    
-    <!-- For In-App Updates -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    
+    <!-- Needed for the downloader on older Android versions -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
         android:name=".RoadGuardApp"
@@ -36,6 +37,7 @@
             </intent-filter>
         </activity>
 
+        <!-- VPN Service -->
         <service
             android:name=".vpn.AdFilterVpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
@@ -49,6 +51,7 @@
                 android:value="specialUse" />
         </service>
 
+        <!-- Floating Controller Service -->
         <service
             android:name=".floating.FloatingBubbleService"
             android:exported="false"
@@ -57,6 +60,17 @@
                 android:name="android.app.foregroundServiceType"
                 android:value="specialUse" />
         </service>
+
+        <!-- FileProvider for installing updates -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 </manifest>
