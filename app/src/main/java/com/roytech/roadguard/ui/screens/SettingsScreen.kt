@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.roytech.roadguard.BuildConfig
 import com.roytech.roadguard.statistics.StatisticsManager
 import com.roytech.roadguard.ui.components.BrandFooter
 import com.roytech.roadguard.ui.theme.*
@@ -62,7 +63,6 @@ fun SettingsScreen(onBack: () -> Unit) {
             
             Button(
                 onClick = { 
-                    // Emergency Stop
                     val intent = Intent(context, AdFilterVpnService::class.java).apply {
                         action = AdFilterVpnService.ACTION_STOP
                     }
@@ -76,6 +76,18 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text("EMERGENCY STOP", color = RgWhite, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
+
+            Spacer(Modifier.height(32.dp))
+
+            // Version Info for testing
+            Text(
+                text = "VERSION ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                color = RgTextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
 
         BrandFooter()
