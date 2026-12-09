@@ -6,34 +6,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,13 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.roytech.roadguard.ui.components.BrandFooter
-import com.roytech.roadguard.ui.theme.RgBgPrimary
-import com.roytech.roadguard.ui.theme.RgBgSecondary
-import com.roytech.roadguard.ui.theme.RgBorder
-import com.roytech.roadguard.ui.theme.RgCard
-import com.roytech.roadguard.ui.theme.RgRed
-import com.roytech.roadguard.ui.theme.RgTextSecondary
-import com.roytech.roadguard.ui.theme.RgWhite
+import com.roytech.roadguard.ui.theme.*
 import com.roytech.roadguard.vpn.AdFilterVpnService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -65,7 +42,11 @@ data class AppInfo(
 fun ExclusionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
-    var excludedApps by remember { mutableStateOf<Set<String>>(AdFilterVpnService.excludedPackages.toSet()) }
+    
+    // Two distinct sets for the new feature
+    var bypassedApps by remember { mutableStateOf<Set<String>>(AdFilterVpnService.bypassedPackages.toSet()) }
+    var blockedApps by remember { mutableStateOf<Set<String>>(AdFilterVpnService.blockedPackages.toSet()) }
+    
     var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
@@ -102,8 +83,16 @@ fun ExclusionsScreen(onBack: () -> Unit) {
             ) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = RgWhite)
             }
-            Text("APP EXCLUSIONS", color = RgWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("APP NETWORK CONTROL", color = RgWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
+
+        // Helper text
+        Text(
+            "Toggle Bypass to let an app skip the VPN. Toggle Block to cut off its internet entirely.",
+            color = RgTextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        )
 
         if (isLoading) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -116,7 +105,8 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(installedApps) { app ->
-                    val isExcluded = excludedApps.contains(app.packageName)
+                    val isBypassed = bypassedApps.contains(app.packageName)
+                    val isBlocked = blockedApps.contains(app.packageName)
                     
                     Row(
                         modifier = Modifier
@@ -136,40 +126,64 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(app.name, color = RgWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(app.name, color = RgWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                             Text(app.packageName, color = RgTextSecondary, fontSize = 10.sp, maxLines = 1)
                         }
-                        Switch(
-                            checked = isExcluded,
-                            onCheckedChange = { isChecked ->
-                                // 1. Update the local UI state
-                                excludedApps = if (isChecked) {
-                                    excludedApps + app.packageName
+                        
+                        // Bypass Toggle (Internet works, skips VPN)
+                        IconButton(
+                            onClick = {
+                                bypassedApps = if (isBypassed) {
+                                    bypassedApps - app.packageName
                                 } else {
-                                    excludedApps - app.packageName
+                                    bypassedApps + app.packageName
                                 }
-                                
-                                // 2. Push the new list to the VPN service memory
-                                AdFilterVpnService.excludedPackages.clear()
-                                AdFilterVpnService.excludedPackages.addAll(excludedApps)
-                                
-                                // 3. Restart the VPN so the new routing rules take effect
-                                val intent = Intent(context, AdFilterVpnService::class.java).apply {
-                                    action = AdFilterVpnService.ACTION_START
-                                }
-                                context.startForegroundService(intent)
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = RgWhite,
-                                checkedTrackColor = RgRed,
-                                uncheckedThumbColor = RgTextSecondary,
-                                uncheckedTrackColor = RgBgSecondary
+                                blockedApps = blockedApps - app.packageName // Can't be both
+                                updateVpnService(context, bypassedApps, blockedApps)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Wifi,
+                                contentDescription = "Bypass",
+                                tint = if (isBypassed) RgSuccess else RgTextSecondary
                             )
-                        )
+                        }
+
+                        // Block Toggle (No internet at all)
+                        IconButton(
+                            onClick = {
+                                blockedApps = if (isBlocked) {
+                                    blockedApps - app.packageName
+                                } else {
+                                    blockedApps + app.packageName
+                                }
+                                bypassedApps = bypassedApps - app.packageName // Can't be both
+                                updateVpnService(context, bypassedApps, blockedApps)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Block,
+                                contentDescription = "Block",
+                                tint = if (isBlocked) RgRed else RgTextSecondary
+                            )
+                        }
                     }
                 }
             }
         }
         BrandFooter()
     }
+}
+
+private fun updateVpnService(context: android.content.Context, bypassed: Set<String>, blocked: Set<String>) {
+    AdFilterVpnService.bypassedPackages.clear()
+    AdFilterVpnService.bypassedPackages.addAll(bypassed)
+    
+    AdFilterVpnService.blockedPackages.clear()
+    AdFilterVpnService.blockedPackages.addAll(blocked)
+    
+    val intent = Intent(context, AdFilterVpnService::class.java).apply {
+        action = AdFilterVpnService.ACTION_START
+    }
+    context.startForegroundService(intent)
 }
