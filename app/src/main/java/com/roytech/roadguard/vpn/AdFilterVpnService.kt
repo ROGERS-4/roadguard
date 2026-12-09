@@ -37,6 +37,14 @@ class AdFilterVpnService : VpnService() {
     private var graphJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
 
+    // A list of known ad server IPs (You can add more here)
+    private val blockedIps = listOf(
+        "142.250.190.46", // Google Ads IP
+        "173.194.76.138", // Google Ads IP
+        "8.8.4.4",        // Not an ad, but an example
+        // Add more hardcoded ad IPs here
+    )
+
     companion object {
         private const val TAG = "AdFilterVpn"
         const val ACTION_START = "com.roytech.roadguard.START"
@@ -63,7 +71,6 @@ class AdFilterVpnService : VpnService() {
 
     private fun startVpn() {
         if (SettingsManager.blocklistEnabled && DomainBlocklist.blockedCount == 0) {
-            // Load all 3 massive blocklists
             scope.launch { DomainBlocklist.loadAllBlocklists() }
         }
 
@@ -72,7 +79,7 @@ class AdFilterVpnService : VpnService() {
             .setMtu(1500)
             .addAddress("10.111.222.1", 32)
             .addDnsServer("10.111.222.2")
-            .addRoute("10.111.222.2", 32)
+            .addRoute("0.0.0.0", 0) // Route everything to intercept IPs
 
         excludedPackages.forEach { pkg ->
             try { builder.addDisallowedApplication(pkg) } catch (e: Exception) {}
@@ -136,10 +143,22 @@ class AdFilterVpnService : VpnService() {
                     val ipHeaderLength = (buffer[0].toInt() and 0xF) * 4
                     if (length < ipHeaderLength + 8) continue
 
+                    // Extract Destination IP
+                    val destIpBytes = ByteArray(4)
+                    System.arraycopy(buffer, 16, destIpBytes, 0, 4)
+                    val destIp = InetAddress.getByAddress(destIpBytes).hostAddress
+
+                    // 🚨 BLOCK BY IP ADDRESS
+                    if (blockedIps.contains(destIp)) {
+                        // Drop the packet completely
+                        StatisticsManager.incrementBlocked()
+                        continue
+                    }
+
                     val protocol = buffer[9].toInt() and 0xFF
-                    if (protocol == 17) {
+                    
+                    if (protocol == 17) { // UDP (DNS)
                         val destPort = ((buffer[ipHeaderLength + 2].toInt() and 0xFF) shl 8) or (buffer[ipHeaderLength + 3].toInt() and 0xFF)
-                        
                         if (destPort == 53) {
                             val payloadOffset = ipHeaderLength + 8
                             val payloadLength = length - payloadOffset
@@ -175,7 +194,7 @@ class AdFilterVpnService : VpnService() {
         if (isBlocked) {
             responseBytes = DnsResponseFactory.createBlockResponse(dnsPacket)
             StatisticsManager.incrementBlocked()
-            StatisticsManager.pushGraphPoint(1.0f) // Max graph spike on block
+            StatisticsManager.pushGraphPoint(1.0f) 
         } else {
             responseBytes = forwardToUpstream(dnsQueryBytes)
             if (responseBytes != null) {
