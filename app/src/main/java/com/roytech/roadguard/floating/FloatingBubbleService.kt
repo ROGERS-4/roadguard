@@ -61,22 +61,19 @@ class FloatingBubbleService : Service() {
             y = 200
         }
 
-        // 1. Create the bubble programmatically (Circular & Translucent)
         val bubble = TextView(this).apply {
             text = "🛡️"
             textSize = 24f
             gravity = Gravity.CENTER
             setPadding(20, 20, 20, 20)
             
-            // Set a translucent red background
             val drawable = GradientDrawable()
             drawable.shape = GradientDrawable.OVAL
-            drawable.setColor(Color.parseColor("#CCFF263D")) // CC means 80% opacity
-            drawable.setStroke(2, Color.WHITE) // White border
+            drawable.setColor(Color.parseColor("#CCFF263D"))
+            drawable.setStroke(2, Color.WHITE)
             background = drawable
         }
 
-        // Drag logic
         bubble.setOnTouchListener(object : View.OnTouchListener {
             override fun onTouch(v: View, event: MotionEvent): Boolean {
                 when (event.action) {
@@ -94,7 +91,6 @@ class FloatingBubbleService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
-                        // If it wasn't a drag, treat as a click
                         if (Math.abs(event.rawX - initialTouchX) < 10 && Math.abs(event.rawY - initialTouchY) < 10) {
                             togglePanel()
                         }
@@ -132,16 +128,13 @@ class FloatingBubbleService : Service() {
             gravity = Gravity.CENTER
         }
 
-        // Create Panel Layout programmatically
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(60, 60, 60, 60)
-            
-            // Rounded corners for the panel
             val drawable = GradientDrawable()
             drawable.shape = GradientDrawable.RECTANGLE
             drawable.cornerRadius = 40f
-            drawable.setColor(Color.parseColor("#EE15171D")) // Mostly solid dark
+            drawable.setColor(Color.parseColor("#EE15171D"))
             drawable.setStroke(2, Color.parseColor("#FF263D"))
             background = drawable
         }
@@ -186,7 +179,6 @@ class FloatingBubbleService : Service() {
             setBackgroundColor(Color.TRANSPARENT)
             setTextColor(Color.parseColor("#A8ADB8"))
             setOnClickListener {
-                // Completely stop the service and remove the bubble
                 stopSelf()
             }
         }
