@@ -43,7 +43,6 @@ class AdFilterVpnService : VpnService() {
         const val ACTION_STOP = "com.roytech.roadguard.STOP"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "vpn_channel"
-        private const val DEFAULT_BLOCKLIST_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
         
         val excludedPackages = mutableSetOf<String>()
     }
@@ -64,7 +63,8 @@ class AdFilterVpnService : VpnService() {
 
     private fun startVpn() {
         if (SettingsManager.blocklistEnabled && DomainBlocklist.blockedCount == 0) {
-            scope.launch { DomainBlocklist.loadBlocklist(DEFAULT_BLOCKLIST_URL) }
+            // Load all 3 massive blocklists
+            scope.launch { DomainBlocklist.loadAllBlocklists() }
         }
 
         val builder = Builder()
@@ -110,15 +110,13 @@ class AdFilterVpnService : VpnService() {
         }
     }
 
-    // Simulates network activity to make the graph look alive
     private fun startGraphSimulation() {
         graphJob?.cancel()
         graphJob = scope.launch {
             while (isActive) {
-                // Randomly generate a spike in traffic
                 val spike = Random.nextFloat()
                 StatisticsManager.pushGraphPoint(spike)
-                delay(1500) // Update graph every 1.5 seconds
+                delay(1500)
             }
         }
     }
@@ -177,8 +175,7 @@ class AdFilterVpnService : VpnService() {
         if (isBlocked) {
             responseBytes = DnsResponseFactory.createBlockResponse(dnsPacket)
             StatisticsManager.incrementBlocked()
-            // Big spike on graph when ad blocked
-            StatisticsManager.pushGraphPoint(1.0f)
+            StatisticsManager.pushGraphPoint(1.0f) // Max graph spike on block
         } else {
             responseBytes = forwardToUpstream(dnsQueryBytes)
             if (responseBytes != null) {
