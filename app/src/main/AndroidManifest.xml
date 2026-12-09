@@ -10,9 +10,15 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    
-    <!-- Needed for the downloader on older Android versions -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
+    <!-- 🔥 THIS IS THE FIX: It tells Android to let us see ALL installed apps -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:name=".RoadGuardApp"
@@ -37,7 +43,6 @@
             </intent-filter>
         </activity>
 
-        <!-- VPN Service -->
         <service
             android:name=".vpn.AdFilterVpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
@@ -51,7 +56,6 @@
                 android:value="specialUse" />
         </service>
 
-        <!-- Floating Controller Service -->
         <service
             android:name=".floating.FloatingBubbleService"
             android:exported="false"
@@ -61,7 +65,6 @@
                 android:value="specialUse" />
         </service>
 
-        <!-- FileProvider for installing updates -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
