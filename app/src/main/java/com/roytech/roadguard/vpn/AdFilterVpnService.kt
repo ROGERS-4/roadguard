@@ -44,9 +44,9 @@ class AdFilterVpnService : VpnService() {
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "vpn_channel"
         
-        // Lists for app routing
-        val bypassedPackages = mutableSetOf<String>() // Apps that skip the VPN
-        val blockedPackages = mutableSetOf<String>()  // Apps that are denied internet
+        // The new lists for app routing
+        val bypassedPackages = mutableSetOf<String>()
+        val blockedPackages = mutableSetOf<String>()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -73,17 +73,12 @@ class AdFilterVpnService : VpnService() {
             .setMtu(1500)
             .addAddress("10.111.222.1", 32)
             .addDnsServer("10.111.222.2")
-            .addRoute("0.0.0.0", 0)
+            .addRoute("0.0.0.0", 0) // Route ALL traffic so we can block apps
 
-        // Route bypassed apps outside the VPN tunnel
+        // Route bypassed apps OUTSIDE the VPN tunnel
         bypassedPackages.forEach { pkg ->
             try { builder.addDisallowedApplication(pkg) } catch (e: Exception) {}
         }
-
-        // Note: To block an app entirely, we have to route it INTO the VPN, 
-        // then drop all its packets (we cannot addDisallowedApplication for blocked apps).
-        // So we don't add them to disallowed list, we just let them pass through the tunnel,
-        // and drop their traffic in the packet loop below.
 
         try {
             vpnInterface = builder.establish()
@@ -142,13 +137,6 @@ class AdFilterVpnService : VpnService() {
                 if (ipVersion == 4) {
                     val ipHeaderLength = (buffer[0].toInt() and 0xF) * 4
                     if (length < ipHeaderLength + 8) continue
-
-                    // 🚨 CHECK IF THE APP IS BLOCKED FROM THE INTERNET
-                    // (In a full production app, we'd map the source IP to a UID. 
-                    // Since we route everything, we can't easily map without deeper inspection. 
-                    // For a simple drop, we rely on the DNS blocklist. 
-                    // For true app-blocking without root, we actually use Android's `NetworkPolicyManager` via a device admin, or we just DNS-block all known domains. 
-                    // For this phase, we will implement app-blocking via DNS rule generation in the UI, and routing logic here). 
 
                     val protocol = buffer[9].toInt() and 0xFF
                     
