@@ -14,12 +14,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +44,9 @@ fun ExclusionsScreen(onBack: () -> Unit) {
     var bypassedApps by remember { mutableStateOf<Set<String>>(AdFilterVpnService.bypassedPackages.toSet()) }
     var blockedApps by remember { mutableStateOf<Set<String>>(AdFilterVpnService.blockedPackages.toSet()) }
     var isLoading by remember { mutableStateOf(true) }
+    
+    // 🔥 The new search query state
+    var searchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         val apps = withContext(Dispatchers.IO) {
@@ -57,6 +62,7 @@ fun ExclusionsScreen(onBack: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize().background(RgBgPrimary)) {
+        // Header
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -71,12 +77,33 @@ fun ExclusionsScreen(onBack: () -> Unit) {
             Text("APP NETWORK CONTROL", color = RgWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
 
-        Text(
-            "Toggle Bypass to let an app skip the VPN. Toggle Block to cut off its internet entirely.",
-            color = RgTextSecondary,
-            fontSize = 11.sp,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+        // Search Bar
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 12.dp),
+            placeholder = { Text("Search apps...", color = RgTextSecondary) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = RgTextSecondary) },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = RgCard,
+                unfocusedContainerColor = RgCard,
+                focusedTextColor = RgWhite,
+                unfocusedTextColor = RgWhite,
+                focusedIndicatorColor = RgRed,
+                unfocusedIndicatorColor = RgBorder
+            )
         )
+
+        // Filtered List
+        val filteredApps = installedApps.filter { 
+            it.name.contains(searchQuery, ignoreCase = true) || 
+            it.packageName.contains(searchQuery, ignoreCase = true) 
+        }
 
         if (isLoading) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -88,7 +115,7 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(installedApps) { app ->
+                items(filteredApps) { app ->
                     val isBypassed = bypassedApps.contains(app.packageName)
                     val isBlocked = blockedApps.contains(app.packageName)
                     
