@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import androidx.core.content.FileProvider
+import com.roytech.roadguard.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -18,32 +19,25 @@ import java.net.URL
 object UpdateManager {
     private const val GITHUB_REPO = "ROGERS-4/roadguard"
     private const val API_URL = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
-    private const val PREFS_NAME = "roadguard_update_prefs"
-    private const val KEY_LAST_VERSION = "last_installed_version"
 
-    suspend fun checkForUpdates(context: Context): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun checkForUpdates(): UpdateInfo? = withContext(Dispatchers.IO) {
         try {
             val response = URL(API_URL).readText()
             val json = JSONObject(response)
             
-            val latestVersionTag = json.getString("tag_name").trim() // e.g., "v1.0.66"
+            // Extract the build number from the tag (e.g., "v1.0.101" -> 101)
+            val latestTag = json.getString("tag_name").trim()
+            val latestBuildNumber = latestTag.replace("v", "").split(".").last().toIntOrNull() ?: 0
             
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val lastInstalledVersion = prefs.getString(KEY_LAST_VERSION, null)
+            // Compare against the current app's version code
+            val currentBuildNumber = BuildConfig.VERSION_CODE
 
-            // If this is the very first time installing the app, 
-            // we just save the current version and don't show a popup.
-            if (lastInstalledVersion == null) {
-                prefs.edit().putString(KEY_LAST_VERSION, latestVersionTag).apply()
-                return@withContext null
-            }
-
-            // If the version on GitHub is different from the last one we installed, prompt!
-            if (latestVersionTag != lastInstalledVersion) {
+            // Only prompt if GitHub is strictly higher
+            if (latestBuildNumber > currentBuildNumber) {
                 val assets = json.getJSONArray("assets")
                 if (assets.length() > 0) {
                     val apkUrl = assets.getJSONObject(0).getString("browser_download_url")
-                    return@withContext UpdateInfo(latestVersionTag, apkUrl)
+                    return@withContext UpdateInfo(latestTag, apkUrl)
                 }
             }
             return@withContext null
@@ -52,11 +46,7 @@ object UpdateManager {
         }
     }
 
-    fun downloadAndInstall(context: Context, apkUrl: String, versionTag: String) {
-        // Save the version tag so the popup never shows for this release again
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit().putString(KEY_LAST_VERSION, versionTag).apply()
-
+    fun downloadAndInstall(context: Context, apkUrl: String) {
         val request = DownloadManager.Request(Uri.parse(apkUrl))
             .setTitle("ROADGUARD Update")
             .setDescription("Downloading latest protection engine...")
@@ -76,7 +66,6 @@ object UpdateManager {
             }
         }
         
-        // Fix for newer Android versions requiring explicit receiver registration
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(onComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
         } else {
