@@ -13,7 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,7 +31,6 @@ import com.roytech.roadguard.vpn.AdFilterVpnService
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var anonymityShield by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -56,40 +55,6 @@ fun SettingsScreen(onBack: () -> Unit) {
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 🚀 THE NEW ANONYMITY FEATURE
-            SettingsSectionTitle("ANONYMITY & PRIVACY")
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(RgCard)
-                    .border(1.dp, if (anonymityShield) RgRed else RgBorder, RoundedCornerShape(16.dp))
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.Security, null, tint = if (anonymityShield) RgRed else RgTextSecondary)
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Anonymity Shield", color = RgWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text("Blocks trackers & hides your activity", color = RgTextSecondary, fontSize = 11.sp)
-                }
-                Switch(
-                    checked = anonymityShield,
-                    onCheckedChange = { 
-                        anonymityShield = it
-                        // In a real app, this would toggle encrypted DNS (DoH)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = RgWhite,
-                        checkedTrackColor = RgRed,
-                        uncheckedThumbColor = RgTextSecondary,
-                        uncheckedTrackColor = RgBgSecondary
-                    )
-                )
-            }
-            
-            Spacer(Modifier.height(8.dp))
-
             SettingsSectionTitle("DATA & PRIVACY")
             SettingsItem(Icons.Outlined.Delete, "Clear Statistics", "Reset all filtering data", onClick = { StatisticsManager.reset() })
             SettingsItem(Icons.Outlined.Info, "Privacy Policy", "Read our policy", onClick = {})
