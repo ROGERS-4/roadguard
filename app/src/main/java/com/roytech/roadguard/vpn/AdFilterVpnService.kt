@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -41,17 +43,20 @@ class AdFilterVpnService : VpnService() {
         private const val TAG = "AdFilterVpn"
         const val ACTION_START = "com.roytech.roadguard.START"
         const val ACTION_STOP = "com.roytech.roadguard.STOP"
+        const val ACTION_RESTART = "com.roytech.roadguard.RESTART"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "vpn_channel"
-        
-        val bypassedPackages = mutableSetOf<String>()
-        val blockedPackages = mutableSetOf<String>()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopVpn()
             return START_NOT_STICKY
+        }
+        
+        if (intent?.action == ACTION_RESTART) {
+            restartVpn()
+            return START_STICKY
         }
 
         if (vpnInterface != null) {
@@ -62,7 +67,22 @@ class AdFilterVpnService : VpnService() {
         return START_STICKY
     }
 
+    private fun restartVpn() {
+        vpnJob?.cancel()
+        uptimeJob?.cancel()
+        graphJob?.cancel()
+        try { vpnInterface?.close() } catch (e: Exception) {}
+        vpnInterface = null
+        startVpn()
+    }
+
     private fun startVpn() {
+        // Check Global Kill-Switch
+        if (!SettingsManager.firewallEnabled) {
+            stopVpn()
+            return
+        }
+
         if (SettingsManager.blocklistEnabled && DomainBlocklist.blockedCount == 0) {
             scope.launch { DomainBlocklist.loadAllBlocklists() }
         }
@@ -74,7 +94,8 @@ class AdFilterVpnService : VpnService() {
             .addDnsServer("10.111.222.2")
             .addRoute("0.0.0.0", 0)
 
-        bypassedPackages.forEach { pkg ->
+        // Load Bypassed Apps from persistent settings
+        SettingsManager.bypassedApps.forEach { pkg ->
             try { builder.addDisallowedApplication(pkg) } catch (e: Exception) {}
         }
 
@@ -170,7 +191,10 @@ class AdFilterVpnService : VpnService() {
 
         var responseBytes: ByteArray? = null
 
-        val isBlocked = SettingsManager.blocklistEnabled && DomainBlocklist.isBlocked(dnsPacket.domainName)
+        // Check if we are blocking based on network type (Wi-Fi / Mobile)
+        val isNetworkTypeAllowed = isCurrentNetworkAllowed()
+
+        val isBlocked = isNetworkTypeAllowed && SettingsManager.blocklistEnabled && DomainBlocklist.isBlocked(dnsPacket.domainName)
 
         if (isBlocked) {
             responseBytes = DnsResponseFactory.createBlockResponse(dnsPacket)
@@ -190,6 +214,20 @@ class AdFilterVpnService : VpnService() {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to write response", e)
             }
+        }
+    }
+
+    private fun isCurrentNetworkAllowed(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = cm.activeNetwork ?: return true
+        val caps = cm.getNetworkCapabilities(network) ?: return true
+        
+        return if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            SettingsManager.firewallWifiEnabled
+        } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+            SettingsManager.firewallMobileEnabled
+        } else {
+            true
         }
     }
 
@@ -289,8 +327,8 @@ class AdFilterVpnService : VpnService() {
         val openPendingIntent = PendingIntent.getActivity(this, 0, openIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("ROADGUARD PROTECTION ACTIVE")
-            .setContentText("DNS filtering is running.")
+            .setContentTitle("ROADGUARD FIREWALL ACTIVE")
+            .setContentText("Firewall rules are being enforced.")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .setContentIntent(openPendingIntent)
