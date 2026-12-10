@@ -48,10 +48,12 @@ fun RoadGuardNavGraph(
         composable(Routes.GAMING) { GamingScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.SETTINGS) { SettingsScreen(onBack = { navController.popBackStack() }) }
-        composable(Routes.EXCLUSIONS) { ExclusionsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.STATISTICS) { StatisticsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.DNS) { DnsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.WHITELIST) { WhitelistScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.BLOCKLISTS) { BlocklistsScreen(onBack = { navController.popBackStack() }) }
+        
+        // 🔥 UPDATED: Exclusions route now uses the new FirewallScreen
+        composable(Routes.EXCLUSIONS) { FirewallScreen(onBack = { navController.popBackStack() }) }
     }
 }
