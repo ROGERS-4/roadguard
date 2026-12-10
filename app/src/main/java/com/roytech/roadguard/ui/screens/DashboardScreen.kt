@@ -39,7 +39,7 @@ fun DashboardScreen(
     onOpenStatistics: () -> Unit,
     onOpenBlocklists: () -> Unit,
     onOpenWhitelist: () -> Unit,
-    onOpenDns: () -> Unit,
+    onOpenUsage: () -> Unit, // <-- Added this
     onOpenExclusions: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit
@@ -60,7 +60,7 @@ fun DashboardScreen(
             Shortcut("Statistics", "Real filtering data", Icons.Outlined.Insights, onOpenStatistics),
             Shortcut("Blocklists", "Domain sources", Icons.Outlined.Block, onOpenBlocklists),
             Shortcut("Whitelist", "Trusted domains", Icons.Outlined.Security, onOpenWhitelist),
-            Shortcut("Data Usage", "Monitor consumption", Icons.Outlined.DataUsage, { /* TODO: Add Navigation */ }),
+            Shortcut("Data Usage", "Monitor consumption", Icons.Outlined.DataUsage, onOpenUsage), // <-- Linked here
             Shortcut("Firewall", "App network control", Icons.Outlined.Shield, onOpenExclusions),
             Shortcut("Settings", "All preferences", Icons.Outlined.Settings, onOpenSettings),
             Shortcut("About", "RoyTech Devs", Icons.Outlined.Info, onOpenAbout)
