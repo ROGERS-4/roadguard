@@ -13,9 +13,10 @@ android {
         applicationId = "com.roytech.roadguard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 100 // Increment this manually every time you push code
-        versionName = "1.0.100"
-
+        
+        // 🔥 WE REMOVE THE HARDCODED NUMBERS. 
+        // GitHub Actions will inject the real build number here automatically.
+        
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -29,7 +30,6 @@ android {
             )
         }
         debug {
-            // REMOVED the .debug suffix so the updater works perfectly
             versionNameSuffix = "-debug"
         }
     }
