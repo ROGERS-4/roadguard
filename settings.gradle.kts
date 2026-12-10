@@ -2,8 +2,7 @@ pluginManagement {
     repositories {
         google()
         mavenCentral()
-        gradlePluginPortal()
-        maven("https://plugins.gradle.org/m2/")
+        gradlePluginPortal() // This is the key repository for Kotlin plugins
     }
 }
 
