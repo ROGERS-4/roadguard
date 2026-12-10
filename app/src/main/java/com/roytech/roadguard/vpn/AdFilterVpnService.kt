@@ -43,7 +43,7 @@ class AdFilterVpnService : VpnService() {
         const val ACTION_STOP = "com.roytech.roadguard.STOP"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "vpn_channel"
-
+        
         val bypassedPackages = mutableSetOf<String>()
         val blockedPackages = mutableSetOf<String>()
     }
@@ -137,7 +137,7 @@ class AdFilterVpnService : VpnService() {
                     if (length < ipHeaderLength + 8) continue
 
                     val protocol = buffer[9].toInt() and 0xFF
-
+                    
                     if (protocol == 17) { // UDP DNS
                         val destPort = ((buffer[ipHeaderLength + 2].toInt() and 0xFF) shl 8) or (buffer[ipHeaderLength + 3].toInt() and 0xFF)
                         if (destPort == 53) {
@@ -177,7 +177,6 @@ class AdFilterVpnService : VpnService() {
             StatisticsManager.incrementBlocked()
             StatisticsManager.pushGraphPoint(1.0f) 
         } else {
-            // Standard UDP Forwarding
             responseBytes = forwardToUpstream(dnsQueryBytes)
             if (responseBytes != null) {
                 StatisticsManager.incrementAllowed()
@@ -291,7 +290,7 @@ class AdFilterVpnService : VpnService() {
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("ROADGUARD PROTECTION ACTIVE")
-            .setContentText("Anonymous DNS filtering is running.")
+            .setContentText("DNS filtering is running.")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .setContentIntent(openPendingIntent)
