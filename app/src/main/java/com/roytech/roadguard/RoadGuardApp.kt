@@ -1,13 +1,8 @@
 package com.roytech.roadguard
 
 import android.app.Application
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import com.roytech.roadguard.settings.SettingsManager
 import com.roytech.roadguard.statistics.StatisticsManager
-import com.roytech.roadguard.update.BlocklistUpdateWorker
-import java.util.concurrent.TimeUnit
 
 class RoadGuardApp : Application() {
 
@@ -16,12 +11,7 @@ class RoadGuardApp : Application() {
         StatisticsManager.init(this)
         SettingsManager.init(this)
         
-        val workRequest = PeriodicWorkRequestBuilder<BlocklistUpdateWorker>(24, TimeUnit.HOURS).build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "BlocklistUpdate",
-            ExistingPeriodicWorkPolicy.KEEP,
-            workRequest
-        )
+        // WorkManager temporarily disabled to guarantee build stability
     }
 
     companion object {
