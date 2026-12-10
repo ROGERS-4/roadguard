@@ -41,6 +41,7 @@ fun DashboardScreen(
     onOpenWhitelist: () -> Unit,
     onOpenDns: () -> Unit,
     onOpenUsage: () -> Unit,
+    onOpenNetwork: () -> Unit,
     onOpenExclusions: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit
@@ -63,8 +64,8 @@ fun DashboardScreen(
             Shortcut("Whitelist", "Trusted domains", Icons.Outlined.Security, onOpenWhitelist),
             Shortcut("Data Usage", "Monitor consumption", Icons.Outlined.DataUsage, onOpenUsage),
             Shortcut("Firewall", "App network control", Icons.Outlined.Shield, onOpenExclusions),
-            Shortcut("DNS", "Resolvers", Icons.Outlined.Dns, onOpenDns),
-            Shortcut("Settings", "All preferences", Icons.Outlined.Settings, onOpenSettings)
+            Shortcut("Live Network", "Real-time monitor", Icons.Outlined.NetworkCheck, onOpenNetwork),
+            Shortcut("DNS", "Resolvers", Icons.Outlined.Dns, onOpenDns)
         )
 
         items(shortcuts.chunked(2)) { row ->
