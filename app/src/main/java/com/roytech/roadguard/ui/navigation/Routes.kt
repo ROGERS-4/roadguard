@@ -11,4 +11,5 @@ object Routes {
     const val EXCLUSIONS   = "exclusions"
     const val SETTINGS     = "settings"
     const val ABOUT        = "about"
+    const val USAGE        = "usage" // <-- NEW
 }
