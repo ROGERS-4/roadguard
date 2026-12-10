@@ -16,7 +16,6 @@ class RoadGuardApp : Application() {
         StatisticsManager.init(this)
         SettingsManager.init(this)
         
-        // Schedule background blocklist update every 24 hours
         val workRequest = PeriodicWorkRequestBuilder<BlocklistUpdateWorker>(24, TimeUnit.HOURS).build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "BlocklistUpdate",
