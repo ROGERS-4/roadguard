@@ -10,8 +10,6 @@ class RoadGuardApp : Application() {
         super.onCreate()
         StatisticsManager.init(this)
         SettingsManager.init(this)
-        
-        // WorkManager temporarily disabled to guarantee build stability
     }
 
     companion object {
