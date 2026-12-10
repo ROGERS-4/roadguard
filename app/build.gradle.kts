@@ -13,8 +13,8 @@ android {
         applicationId = "com.roytech.roadguard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 106
-        versionName = "1.0.106"
+        versionCode = 110
+        versionName = "1.0.110"
         vectorDrawables { useSupportLibrary = true }
     }
 
