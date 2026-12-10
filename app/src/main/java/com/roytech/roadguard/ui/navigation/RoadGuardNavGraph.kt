@@ -38,7 +38,7 @@ fun RoadGuardNavGraph(
                 onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                 onOpenBlocklists = { navController.navigate(Routes.BLOCKLISTS) },
                 onOpenWhitelist = { navController.navigate(Routes.WHITELIST) },
-                onOpenDns = { navController.navigate(Routes.DNS) },
+                onOpenUsage = { navController.navigate(Routes.USAGE) }, // <-- Added this
                 onOpenExclusions = { navController.navigate(Routes.EXCLUSIONS) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) }
@@ -53,8 +53,6 @@ fun RoadGuardNavGraph(
         composable(Routes.WHITELIST) { WhitelistScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.BLOCKLISTS) { BlocklistsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.EXCLUSIONS) { FirewallScreen(onBack = { navController.popBackStack() }) }
-        
-        // 🔥 NEW USAGE SCREEN
         composable(Routes.USAGE) { UsageScreen(onBack = { navController.popBackStack() }) }
     }
 }
