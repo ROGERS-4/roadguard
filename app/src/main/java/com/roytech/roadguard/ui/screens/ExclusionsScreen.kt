@@ -32,21 +32,15 @@ import com.roytech.roadguard.vpn.AdFilterVpnService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-data class AppInfo(
-    val name: String,
-    val packageName: String,
-    val icon: Drawable?
-)
+data class AppInfo(val name: String, val packageName: String, val icon: Drawable?)
 
 @Composable
 fun ExclusionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
     
-    // Two distinct sets for the new feature
     var bypassedApps by remember { mutableStateOf<Set<String>>(AdFilterVpnService.bypassedPackages.toSet()) }
     var blockedApps by remember { mutableStateOf<Set<String>>(AdFilterVpnService.blockedPackages.toSet()) }
-    
     var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
@@ -54,24 +48,15 @@ fun ExclusionsScreen(onBack: () -> Unit) {
             val pm = context.packageManager
             val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
             val resolveInfos = pm.queryIntentActivities(intent, 0)
-            
             resolveInfos.map {
-                AppInfo(
-                    name = it.loadLabel(pm).toString(),
-                    packageName = it.activityInfo.packageName,
-                    icon = it.loadIcon(pm)
-                )
+                AppInfo(it.loadLabel(pm).toString(), it.activityInfo.packageName, it.loadIcon(pm))
             }.sortedBy { it.name.lowercase() }
         }
         installedApps = apps
         isLoading = false
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(RgBgPrimary)
-    ) {
+    Column(modifier = Modifier.fillMaxSize().background(RgBgPrimary)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -86,7 +71,6 @@ fun ExclusionsScreen(onBack: () -> Unit) {
             Text("APP NETWORK CONTROL", color = RgWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
 
-        // Helper text
         Text(
             "Toggle Bypass to let an app skip the VPN. Toggle Block to cut off its internet entirely.",
             color = RgTextSecondary,
@@ -109,17 +93,12 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                     val isBlocked = blockedApps.contains(app.packageName)
                     
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(RgCard)
-                            .border(1.dp, RgBorder, RoundedCornerShape(16.dp))
-                            .padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(RgCard).border(1.dp, RgBorder, RoundedCornerShape(16.dp)).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        app.icon?.let { drawable ->
+                        app.icon?.let {
                             Image(
-                                bitmap = drawable.toBitmap(96, 96).asImageBitmap(),
+                                bitmap = it.toBitmap(96, 96).asImageBitmap(),
                                 contentDescription = null,
                                 modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp))
                             )
@@ -130,42 +109,24 @@ fun ExclusionsScreen(onBack: () -> Unit) {
                             Text(app.packageName, color = RgTextSecondary, fontSize = 10.sp, maxLines = 1)
                         }
                         
-                        // Bypass Toggle (Internet works, skips VPN)
                         IconButton(
                             onClick = {
-                                bypassedApps = if (isBypassed) {
-                                    bypassedApps - app.packageName
-                                } else {
-                                    bypassedApps + app.packageName
-                                }
-                                blockedApps = blockedApps - app.packageName // Can't be both
+                                bypassedApps = if (isBypassed) bypassedApps - app.packageName else bypassedApps + app.packageName
+                                blockedApps = blockedApps - app.packageName
                                 updateVpnService(context, bypassedApps, blockedApps)
                             }
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Wifi,
-                                contentDescription = "Bypass",
-                                tint = if (isBypassed) RgSuccess else RgTextSecondary
-                            )
+                            Icon(Icons.Outlined.Wifi, "Bypass", tint = if (isBypassed) RgSuccess else RgTextSecondary)
                         }
 
-                        // Block Toggle (No internet at all)
                         IconButton(
                             onClick = {
-                                blockedApps = if (isBlocked) {
-                                    blockedApps - app.packageName
-                                } else {
-                                    blockedApps + app.packageName
-                                }
-                                bypassedApps = bypassedApps - app.packageName // Can't be both
+                                blockedApps = if (isBlocked) blockedApps - app.packageName else blockedApps + app.packageName
+                                bypassedApps = bypassedApps - app.packageName
                                 updateVpnService(context, bypassedApps, blockedApps)
                             }
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Block,
-                                contentDescription = "Block",
-                                tint = if (isBlocked) RgRed else RgTextSecondary
-                            )
+                            Icon(Icons.Outlined.Block, "Block", tint = if (isBlocked) RgRed else RgTextSecondary)
                         }
                     }
                 }
@@ -178,12 +139,8 @@ fun ExclusionsScreen(onBack: () -> Unit) {
 private fun updateVpnService(context: android.content.Context, bypassed: Set<String>, blocked: Set<String>) {
     AdFilterVpnService.bypassedPackages.clear()
     AdFilterVpnService.bypassedPackages.addAll(bypassed)
-    
     AdFilterVpnService.blockedPackages.clear()
     AdFilterVpnService.blockedPackages.addAll(blocked)
-    
-    val intent = Intent(context, AdFilterVpnService::class.java).apply {
-        action = AdFilterVpnService.ACTION_START
-    }
+    val intent = Intent(context, AdFilterVpnService::class.java).apply { action = AdFilterVpnService.ACTION_START }
     context.startForegroundService(intent)
 }
