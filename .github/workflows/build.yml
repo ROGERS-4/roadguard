@@ -29,7 +29,7 @@ jobs:
             rm -rf roadguard
           fi
 
-      # 1. Dynamically update the versionCode and versionName before building
+      # 🔥 THIS IS THE FIX: It injects the version automatically
       - name: Bump Version Code
         run: |
           VERSION_CODE=${{ github.run_number }}
