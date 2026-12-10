@@ -52,8 +52,9 @@ fun RoadGuardNavGraph(
         composable(Routes.DNS) { DnsScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.WHITELIST) { WhitelistScreen(onBack = { navController.popBackStack() }) }
         composable(Routes.BLOCKLISTS) { BlocklistsScreen(onBack = { navController.popBackStack() }) }
-        
-        // 🔥 UPDATED: Exclusions route now uses the new FirewallScreen
         composable(Routes.EXCLUSIONS) { FirewallScreen(onBack = { navController.popBackStack() }) }
+        
+        // 🔥 NEW USAGE SCREEN
+        composable(Routes.USAGE) { UsageScreen(onBack = { navController.popBackStack() }) }
     }
 }
