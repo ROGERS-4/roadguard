@@ -29,6 +29,13 @@ jobs:
             rm -rf roadguard
           fi
 
+      # 🔥 THIS IS THE FIX: It injects the version automatically
+      - name: Bump Version Code
+        run: |
+          VERSION_CODE=${{ github.run_number }}
+          sed -i "s/versionCode = .*/versionCode = $VERSION_CODE/" app/build.gradle.kts
+          sed -i "s/versionName = \".*\"/versionName = \"1.0.$VERSION_CODE\"/" app/build.gradle.kts
+
       - name: Decode Keystore
         env:
           ENCODED_STRING: ${{ secrets.KEYSTORE_BASE64 }}
@@ -49,14 +56,14 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          # 🔥 DYNAMIC TAG: GitHub decides the version number automatically
           tag_name: "v1.0.${{ github.run_number }}"
           name: "ROADGUARD Update v1.0.${{ github.run_number }}"
           body: |
             Automated build of ROADGUARD.
-            - Encrypted DoH
-            - Background Blocklist Updates
-            - App Network Control Fixes
+            - Core VPN Engine
+            - Floating Controller
+            - Real-time Statistics
+            - App Exclusions
           files: app/build/outputs/apk/release/ROADGUARD.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
