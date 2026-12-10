@@ -49,14 +49,13 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: "v1.0.103"
-          name: "ROADGUARD Update v1.0.103"
+          tag_name: "v1.0.102"
+          name: "ROADGUARD Update v1.0.102"
           body: |
             Automated build of ROADGUARD.
-            - Core VPN Engine
-            - Floating Controller
-            - Real-time Statistics
-            - App Exclusions
+            - Encrypted DoH
+            - Background Blocklist Updates
+            - App Network Control Fixes
           files: app/build/outputs/apk/release/ROADGUARD.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
