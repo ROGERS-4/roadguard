@@ -14,9 +14,10 @@ android {
         minSdk = 26
         targetSdk = 35
         
-        // 🔥 WE REMOVE THE HARDCODED NUMBERS. 
-        // GitHub Actions will inject the real build number here automatically.
-        
+        // 🔥 FORCING VERSION 101 TO BEAT THE OLD 72
+        versionCode = 101
+        versionName = "1.0.101"
+
         vectorDrawables { useSupportLibrary = true }
     }
 
