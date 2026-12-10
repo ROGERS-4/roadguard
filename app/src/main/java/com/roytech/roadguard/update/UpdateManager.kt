@@ -25,14 +25,10 @@ object UpdateManager {
             val response = URL(API_URL).readText()
             val json = JSONObject(response)
             
-            // Extract the build number from the tag (e.g., "v1.0.101" -> 101)
             val latestTag = json.getString("tag_name").trim()
             val latestBuildNumber = latestTag.replace("v", "").split(".").last().toIntOrNull() ?: 0
-            
-            // Compare against the current app's version code
             val currentBuildNumber = BuildConfig.VERSION_CODE
 
-            // Only prompt if GitHub is strictly higher
             if (latestBuildNumber > currentBuildNumber) {
                 val assets = json.getJSONArray("assets")
                 if (assets.length() > 0) {
