@@ -29,6 +29,13 @@ jobs:
             rm -rf roadguard
           fi
 
+      # 🔥 THIS IS THE MAGIC: It injects the GitHub run number into the app
+      - name: Bump Version Code Automatically
+        run: |
+          VERSION_CODE=${{ github.run_number }}
+          sed -i "s/versionCode = .*/versionCode = $VERSION_CODE/" app/build.gradle.kts
+          sed -i "s/versionName = \".*\"/versionName = \"1.0.$VERSION_CODE\"/" app/build.gradle.kts
+
       - name: Decode Keystore
         env:
           ENCODED_STRING: ${{ secrets.KEYSTORE_BASE64 }}
@@ -49,7 +56,6 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          # 🔥 DYNAMIC TAG: GitHub decides the version number automatically
           tag_name: "v1.0.${{ github.run_number }}"
           name: "ROADGUARD Update v1.0.${{ github.run_number }}"
           body: |
