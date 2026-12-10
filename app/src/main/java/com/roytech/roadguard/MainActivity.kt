@@ -9,44 +9,26 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.rememberNavController
 import com.roytech.roadguard.ui.navigation.RoadGuardNavGraph
-import com.roytech.roadguard.ui.theme.RgBgPrimary
-import com.roytech.roadguard.ui.theme.RgBgSecondary
-import com.roytech.roadguard.ui.theme.RgCard
-import com.roytech.roadguard.ui.theme.RgRed
-import com.roytech.roadguard.ui.theme.RgSuccess
-import com.roytech.roadguard.ui.theme.RgTextSecondary
-import com.roytech.roadguard.ui.theme.RgWhite
 import com.roytech.roadguard.ui.theme.RoadGuardTheme
+import com.roytech.roadguard.ui.theme.RgBgPrimary
+import com.roytech.roadguard.ui.theme.RgRed
+import com.roytech.roadguard.ui.theme.RgWhite
 import com.roytech.roadguard.update.UpdateInfo
 import com.roytech.roadguard.update.UpdateManager
 import com.roytech.roadguard.vpn.AdFilterVpnService
@@ -64,54 +46,31 @@ class MainActivity : ComponentActivity() {
                 
                 var protectionEnabled by remember { mutableStateOf(false) }
                 var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
-                var isDownloading by remember { mutableStateOf(false) }
 
                 LaunchedEffect(Unit) {
-                    updateInfo = UpdateManager.checkForUpdates(context)
+                    updateInfo = UpdateManager.checkForUpdates()
                 }
 
                 if (updateInfo != null) {
                     AlertDialog(
-                        onDismissRequest = { if (!isDownloading) updateInfo = null },
-                        containerColor = RgCard,
-                        shape = RoundedCornerShape(24.dp),
-                        title = { 
-                            Text("Update Available", color = RgWhite, fontWeight = FontWeight.Bold, fontSize = 20.sp) 
-                        },
-                        text = { 
-                            Column {
-                                Text("ROADGUARD ${updateInfo!!.version} is ready to install. This brings the latest security and performance updates.", color = RgTextSecondary)
-                                if (isDownloading) {
-                                    Spacer(Modifier.height(16.dp))
-                                    LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
-                                        color = RgRed,
-                                        trackColor = RgBgSecondary
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("Downloading update...", color = RgSuccess, fontSize = 12.sp)
-                                }
-                            }
-                        },
+                        onDismissRequest = { updateInfo = null },
+                        containerColor = com.roytech.roadguard.ui.theme.RgCard,
+                        title = { Text("Update Available", color = RgWhite, fontWeight = FontWeight.Bold) },
+                        text = { Text("ROADGUARD ${updateInfo!!.version} is ready to install.", color = com.roytech.roadguard.ui.theme.RgTextSecondary) },
                         confirmButton = {
-                            if (!isDownloading) {
-                                Button(
-                                    onClick = {
-                                        isDownloading = true
-                                        UpdateManager.downloadAndInstall(context, updateInfo!!.downloadUrl, updateInfo!!.version)
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = RgRed),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text("UPDATE NOW", color = RgWhite, fontWeight = FontWeight.Bold)
-                                }
+                            Button(
+                                onClick = {
+                                    UpdateManager.downloadAndInstall(context, updateInfo!!.downloadUrl)
+                                    updateInfo = null
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = RgRed)
+                            ) {
+                                Text("UPDATE NOW", color = RgWhite)
                             }
                         },
                         dismissButton = {
-                            if (!isDownloading) {
-                                TextButton(onClick = { updateInfo = null }) {
-                                    Text("LATER", color = RgTextSecondary)
-                                }
+                            TextButton(onClick = { updateInfo = null }) {
+                                Text("LATER", color = com.roytech.roadguard.ui.theme.RgTextSecondary)
                             }
                         }
                     )
