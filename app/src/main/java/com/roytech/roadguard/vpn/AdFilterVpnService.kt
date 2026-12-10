@@ -77,7 +77,6 @@ class AdFilterVpnService : VpnService() {
     }
 
     private fun startVpn() {
-        // Check Global Kill-Switch
         if (!SettingsManager.firewallEnabled) {
             stopVpn()
             return
@@ -94,7 +93,6 @@ class AdFilterVpnService : VpnService() {
             .addDnsServer("10.111.222.2")
             .addRoute("0.0.0.0", 0)
 
-        // Load Bypassed Apps from persistent settings
         SettingsManager.bypassedApps.forEach { pkg ->
             try { builder.addDisallowedApplication(pkg) } catch (e: Exception) {}
         }
@@ -191,9 +189,7 @@ class AdFilterVpnService : VpnService() {
 
         var responseBytes: ByteArray? = null
 
-        // Check if we are blocking based on network type (Wi-Fi / Mobile)
         val isNetworkTypeAllowed = isCurrentNetworkAllowed()
-
         val isBlocked = isNetworkTypeAllowed && SettingsManager.blocklistEnabled && DomainBlocklist.isBlocked(dnsPacket.domainName)
 
         if (isBlocked) {
