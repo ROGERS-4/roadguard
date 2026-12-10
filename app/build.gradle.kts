@@ -13,11 +13,8 @@ android {
         applicationId = "com.roytech.roadguard"
         minSdk = 26
         targetSdk = 35
-        
-        // 🔥 FORCING VERSION 101 TO BEAT THE OLD 72
-        versionCode = 101
-        versionName = "1.0.101"
-
+        versionCode = 106
+        versionName = "1.0.106"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -25,10 +22,7 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
             versionNameSuffix = "-debug"
@@ -72,7 +66,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.4")
 
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
 
