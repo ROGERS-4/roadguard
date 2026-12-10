@@ -40,7 +40,7 @@ fun RoadGuardNavGraph(
                 onOpenWhitelist = { navController.navigate(Routes.WHITELIST) },
                 onOpenDns = { navController.navigate(Routes.DNS) },
                 onOpenUsage = { navController.navigate(Routes.USAGE) },
-                onOpenNetwork = { navController.navigate(Routes.NETWORK) },
+                onOpenNetwork = { navController.navigate(Routes.NETWORK) }, // <-- THIS WAS MISSING
                 onOpenExclusions = { navController.navigate(Routes.EXCLUSIONS) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) }
