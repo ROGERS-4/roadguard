@@ -49,7 +49,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          # 🔥 THIS IS THE FIX: It dynamically uses the run number so it never fails
+          # 🔥 DYNAMIC TAG: GitHub decides the version number automatically
           tag_name: "v1.0.${{ github.run_number }}"
           name: "ROADGUARD Update v1.0.${{ github.run_number }}"
           body: |
