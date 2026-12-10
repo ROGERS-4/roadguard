@@ -177,7 +177,7 @@ class AdFilterVpnService : VpnService() {
             StatisticsManager.incrementBlocked()
             StatisticsManager.pushGraphPoint(1.0f) 
         } else {
-            // Fallback to standard forwarding to keep build stable
+            // Standard UDP Forwarding
             responseBytes = forwardToUpstream(dnsQueryBytes)
             if (responseBytes != null) {
                 StatisticsManager.incrementAllowed()
