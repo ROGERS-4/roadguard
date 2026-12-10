@@ -24,8 +24,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetAddress
 import kotlin.random.Random
 
@@ -44,7 +42,6 @@ class AdFilterVpnService : VpnService() {
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "vpn_channel"
         
-        // The new lists for app routing
         val bypassedPackages = mutableSetOf<String>()
         val blockedPackages = mutableSetOf<String>()
     }
@@ -64,6 +61,7 @@ class AdFilterVpnService : VpnService() {
     }
 
     private fun startVpn() {
+        // Using WorkManager for this in production, but we'll do a quick check here for now
         if (SettingsManager.blocklistEnabled && DomainBlocklist.blockedCount == 0) {
             scope.launch { DomainBlocklist.loadAllBlocklists() }
         }
@@ -73,9 +71,8 @@ class AdFilterVpnService : VpnService() {
             .setMtu(1500)
             .addAddress("10.111.222.1", 32)
             .addDnsServer("10.111.222.2")
-            .addRoute("0.0.0.0", 0) // Route ALL traffic so we can block apps
+            .addRoute("0.0.0.0", 0) // Route everything to intercept IPs
 
-        // Route bypassed apps OUTSIDE the VPN tunnel
         bypassedPackages.forEach { pkg ->
             try { builder.addDisallowedApplication(pkg) } catch (e: Exception) {}
         }
@@ -140,7 +137,7 @@ class AdFilterVpnService : VpnService() {
 
                     val protocol = buffer[9].toInt() and 0xFF
                     
-                    if (protocol == 17) { // UDP (DNS)
+                    if (protocol == 17) { // UDP DNS
                         val destPort = ((buffer[ipHeaderLength + 2].toInt() and 0xFF) shl 8) or (buffer[ipHeaderLength + 3].toInt() and 0xFF)
                         if (destPort == 53) {
                             val payloadOffset = ipHeaderLength + 8
@@ -179,7 +176,8 @@ class AdFilterVpnService : VpnService() {
             StatisticsManager.incrementBlocked()
             StatisticsManager.pushGraphPoint(1.0f) 
         } else {
-            responseBytes = forwardToUpstream(dnsQueryBytes)
+            // Use DoH forwarding instead of UDP!
+            responseBytes = DohForwarder.forward(dnsQueryBytes)
             if (responseBytes != null) {
                 StatisticsManager.incrementAllowed()
             }
@@ -192,25 +190,6 @@ class AdFilterVpnService : VpnService() {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to write response", e)
             }
-        }
-    }
-
-    private fun forwardToUpstream(query: ByteArray): ByteArray? {
-        var socket: DatagramSocket? = null
-        try {
-            socket = DatagramSocket()
-            socket.soTimeout = 3000
-            val serverIp = InetAddress.getByName(SettingsManager.dnsProvider)
-            val request = DatagramPacket(query, query.size, serverIp, 53)
-            socket.send(request)
-            val buffer = ByteArray(4096)
-            val response = DatagramPacket(buffer, buffer.size)
-            socket.receive(response)
-            return response.data.copyOf(response.length)
-        } catch (e: Exception) {
-            return null
-        } finally {
-            socket?.close()
         }
     }
 
@@ -292,7 +271,7 @@ class AdFilterVpnService : VpnService() {
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("ROADGUARD PROTECTION ACTIVE")
-            .setContentText("DNS filtering is running.")
+            .setContentText("Anonymous DNS filtering is running.")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .setContentIntent(openPendingIntent)
