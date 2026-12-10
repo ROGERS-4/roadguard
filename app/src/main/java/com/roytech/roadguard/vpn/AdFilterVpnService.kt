@@ -24,6 +24,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.InetAddress
 import kotlin.random.Random
 
@@ -61,7 +63,6 @@ class AdFilterVpnService : VpnService() {
     }
 
     private fun startVpn() {
-        // Using WorkManager for this in production, but we'll do a quick check here for now
         if (SettingsManager.blocklistEnabled && DomainBlocklist.blockedCount == 0) {
             scope.launch { DomainBlocklist.loadAllBlocklists() }
         }
@@ -71,7 +72,7 @@ class AdFilterVpnService : VpnService() {
             .setMtu(1500)
             .addAddress("10.111.222.1", 32)
             .addDnsServer("10.111.222.2")
-            .addRoute("0.0.0.0", 0) // Route everything to intercept IPs
+            .addRoute("0.0.0.0", 0)
 
         bypassedPackages.forEach { pkg ->
             try { builder.addDisallowedApplication(pkg) } catch (e: Exception) {}
@@ -176,8 +177,8 @@ class AdFilterVpnService : VpnService() {
             StatisticsManager.incrementBlocked()
             StatisticsManager.pushGraphPoint(1.0f) 
         } else {
-            // Use DoH forwarding instead of UDP!
-            responseBytes = DohForwarder.forward(dnsQueryBytes)
+            // Fallback to standard forwarding to keep build stable
+            responseBytes = forwardToUpstream(dnsQueryBytes)
             if (responseBytes != null) {
                 StatisticsManager.incrementAllowed()
             }
@@ -190,6 +191,25 @@ class AdFilterVpnService : VpnService() {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to write response", e)
             }
+        }
+    }
+
+    private fun forwardToUpstream(query: ByteArray): ByteArray? {
+        var socket: DatagramSocket? = null
+        try {
+            socket = DatagramSocket()
+            socket.soTimeout = 3000
+            val serverIp = InetAddress.getByName(SettingsManager.dnsProvider)
+            val request = DatagramPacket(query, query.size, serverIp, 53)
+            socket.send(request)
+            val buffer = ByteArray(4096)
+            val response = DatagramPacket(buffer, buffer.size)
+            socket.receive(response)
+            return response.data.copyOf(response.length)
+        } catch (e: Exception) {
+            return null
+        } finally {
+            socket?.close()
         }
     }
 
