@@ -29,13 +29,6 @@ jobs:
             rm -rf roadguard
           fi
 
-      # 🔥 THIS IS THE FIX: It injects the version automatically
-      - name: Bump Version Code
-        run: |
-          VERSION_CODE=${{ github.run_number }}
-          sed -i "s/versionCode = .*/versionCode = $VERSION_CODE/" app/build.gradle.kts
-          sed -i "s/versionName = \".*\"/versionName = \"1.0.$VERSION_CODE\"/" app/build.gradle.kts
-
       - name: Decode Keystore
         env:
           ENCODED_STRING: ${{ secrets.KEYSTORE_BASE64 }}
