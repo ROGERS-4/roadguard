@@ -43,7 +43,7 @@ class AdFilterVpnService : VpnService() {
         const val ACTION_STOP = "com.roytech.roadguard.STOP"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "vpn_channel"
-        
+
         val bypassedPackages = mutableSetOf<String>()
         val blockedPackages = mutableSetOf<String>()
     }
@@ -137,7 +137,7 @@ class AdFilterVpnService : VpnService() {
                     if (length < ipHeaderLength + 8) continue
 
                     val protocol = buffer[9].toInt() and 0xFF
-                    
+
                     if (protocol == 17) { // UDP DNS
                         val destPort = ((buffer[ipHeaderLength + 2].toInt() and 0xFF) shl 8) or (buffer[ipHeaderLength + 3].toInt() and 0xFF)
                         if (destPort == 53) {
